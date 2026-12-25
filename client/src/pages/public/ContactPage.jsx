@@ -93,10 +93,8 @@ export default function ContactPage() {
 
       <section style={{ padding: '52px 0 84px' }}>
         <div
-          className="container"
+          className="container responsive-2col"
           style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
             gap: 28,
             alignItems: 'start',
           }}
@@ -122,7 +120,7 @@ export default function ContactPage() {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div className="form-grid-2">
                 <div className="field">
                   <label>Email</label>
                   <input
@@ -142,7 +140,7 @@ export default function ContactPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.6fr', gap: 12 }}>
+              <div className="form-grid-2-wide">
                 <div className="field">
                   <label>Request Type *</label>
                   <select

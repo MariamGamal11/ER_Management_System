@@ -110,14 +110,7 @@ export default function VisitsPage() {
       {err && <div className="alert alert-error">{err}</div>}
       {msg && <div className="alert alert-success">{msg}</div>}
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
-          gap: 22,
-          marginBottom: 28,
-        }}
-      >
+      <div className="responsive-2col" style={{ marginBottom: 28 }}>
         {/* Register Patient */}
         <div className="card">
           <h2 style={{ fontSize: 19, marginBottom: 14 }}>Register Patient</h2>
@@ -131,7 +124,7 @@ export default function VisitsPage() {
               Unidentified Emergency Patient (name/SSN optional)
             </label>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <div className="form-grid-2">
               <div className="field">
                 <label>Patient No *</label>
                 <input
@@ -152,7 +145,7 @@ export default function VisitsPage() {
 
             {!pForm.is_unidentified && (
               <>
-                <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: 10 }}>
+                <div className="form-grid-2">
                   <div className="field">
                     <label>Full Name *</label>
                     <input
@@ -169,7 +162,7 @@ export default function VisitsPage() {
                     />
                   </div>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div className="form-grid-2">
                   <div className="field">
                     <label>Birth Date</label>
                     <input

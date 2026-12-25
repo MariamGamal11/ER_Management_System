@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import { HelpCircle, X, ArrowUp } from 'lucide-react';
 
 export default function FloatingSupport() {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth > 640 : true
+  );
 
   return (
     <>

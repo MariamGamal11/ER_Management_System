@@ -79,14 +79,7 @@ export default function TicketsPage() {
       {err && <div className="alert alert-error">{err}</div>}
       {msg && <div className="alert alert-success">{msg}</div>}
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
-          gap: 22,
-          alignItems: 'start',
-        }}
-      >
+      <div className="responsive-2col" style={{ alignItems: 'start' }}>
         <div className="card data-table-wrap" style={{ padding: 0, overflow: 'hidden' }}>
           <table className="data-table">
             <thead>

@@ -84,14 +84,7 @@ export default function ClinicalPage() {
       {err && <div className="alert alert-error">{err}</div>}
       {msg && <div className="alert alert-success">{msg}</div>}
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
-          gap: 22,
-          marginBottom: 28,
-        }}
-      >
+      <div className="responsive-2col" style={{ marginBottom: 28 }}>
         {/* Vitals Form (Shown only to Nurses) */}
         {user?.role === 'Nurse' && (
           <div className="card">
@@ -115,7 +108,7 @@ export default function ClinicalPage() {
                   ))}
                 </select>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <div className="form-grid-2">
                 <div className="field">
                   <label>BP Systolic</label>
                   <input
@@ -133,7 +126,7 @@ export default function ClinicalPage() {
                   />
                 </div>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+              <div className="form-grid-3">
                 <div className="field">
                   <label>HR (bpm)</label>
                   <input

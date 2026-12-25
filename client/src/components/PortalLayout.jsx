@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -11,6 +11,8 @@ import {
   Shield,
   LogOut,
   Globe,
+  Menu,
+  X,
 } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 import { useAuth } from '../context/AuthContext';
@@ -71,8 +73,13 @@ export default function PortalLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const navItems = ALL_NAV_ITEMS.filter((item) => item.roles.includes(user?.role));
+
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [location.pathname]);
 
   function handleLogout() {
     logout();
@@ -80,27 +87,59 @@ export default function PortalLayout() {
   }
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: '#f5f7ff' }}>
-      <aside
-        className="sidebar-scroll"
-        style={{
-          width: 265,
-          background: '#09227d',
-          color: '#ffffff',
-          display: 'flex',
-          flexDirection: 'column',
-          padding: '24px 16px',
-          flexShrink: 0,
-          position: 'sticky',
-          top: 0,
-          height: '100vh',
-          overflowY: 'auto',
-        }}
-      >
+    <div className="portal-shell">
+      {/* Mobile Top Bar (visible <= 900px) */}
+      <div className="portal-mobile-bar">
+        <Link to="/">
+          <BrandLogo light />
+        </Link>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span
+            style={{
+              padding: '3px 10px',
+              borderRadius: 9999,
+              background: '#dc0100',
+              fontSize: 11.5,
+              fontWeight: 700,
+            }}
+          >
+            {user?.role}
+          </span>
+          <button
+            onClick={() => setSidebarOpen((o) => !o)}
+            aria-label="Toggle portal menu"
+            style={{
+              background: 'rgba(255,255,255,0.12)',
+              border: 'none',
+              color: '#ffffff',
+              borderRadius: 10,
+              padding: 7,
+              display: 'inline-flex',
+              cursor: 'pointer',
+            }}
+          >
+            {sidebarOpen ? <X size={22} /> : <Menu size={22} />}
+          </button>
+        </div>
+      </div>
+
+      {sidebarOpen && <div className="portal-backdrop" onClick={() => setSidebarOpen(false)} />}
+
+      <aside className={`portal-sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div style={{ padding: '0 8px 22px', borderBottom: '1px solid rgba(255,255,255,0.14)' }}>
-          <Link to="/">
-            <BrandLogo light />
-          </Link>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Link to="/">
+              <BrandLogo light />
+            </Link>
+            <button
+              className="mobile-menu-btn"
+              onClick={() => setSidebarOpen(false)}
+              aria-label="Close sidebar"
+              style={{ color: '#cbd5e1' }}
+            >
+              <X size={20} />
+            </button>
+          </div>
           <div style={{ marginTop: 14, fontSize: 13, color: '#cbd5e1' }}>
             <div style={{ fontWeight: 700, color: '#ffffff', fontSize: 14.5 }}>{user?.name}</div>
             <div>{user?.job_title}</div>
@@ -194,7 +233,7 @@ export default function PortalLayout() {
         </div>
       </aside>
 
-      <main key={location.pathname} className="page-enter" style={{ flex: 1, padding: '32px 36px', minWidth: 0 }}>
+      <main key={location.pathname} className="page-enter portal-main">
         <Outlet />
       </main>
     </div>

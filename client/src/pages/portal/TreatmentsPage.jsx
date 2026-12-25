@@ -78,14 +78,7 @@ export default function TreatmentsPage() {
       {msg && <div className="alert alert-success">{msg}</div>}
 
       {user?.role === 'Doctor' && (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
-            gap: 22,
-            marginBottom: 28,
-          }}
-        >
+        <div className="responsive-2col" style={{ marginBottom: 28 }}>
           <div className="card">
             <h2 style={{ fontSize: 19, marginBottom: 14 }}>Record Treating Doctor</h2>
             <form onSubmit={handleAddTreatment} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -126,7 +119,7 @@ export default function TreatmentsPage() {
               </div>
 
               {rxItems.map((item, idx) => (
-                <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr auto', gap: 8 }}>
+                <div key={idx} className="rx-item-row">
                   <select
                     required
                     value={item.med_id}

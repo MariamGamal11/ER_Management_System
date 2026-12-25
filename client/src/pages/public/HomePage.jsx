@@ -382,13 +382,12 @@ export default function HomePage() {
         <div className="container">
           <Reveal>
             <div
-              className="card"
+              className="card section-card-pad"
               style={{
-                padding: 40,
                 borderRadius: 24,
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-                gap: 40,
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
+                gap: 32,
                 alignItems: 'center',
               }}
             >
@@ -511,13 +510,13 @@ export default function HomePage() {
                 borderRadius: 24,
                 overflow: 'hidden',
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
                 background: 'linear-gradient(110deg, #dc0100 0%, #a50000 100%)',
                 color: '#ffffff',
                 boxShadow: 'var(--shadow-lg)',
               }}
             >
-              <div style={{ padding: '48px 44px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+              <div className="banner-pad" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
                 <span
                   style={{
                     fontSize: 13,
