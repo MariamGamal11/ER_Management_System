@@ -48,12 +48,6 @@ const SPEED_BENCHMARKS = [
   { label: 'Physician First Consult', ours: 11.5, national: 42, unit: 'min' },
 ];
 
-const CARE_BREAKDOWN = [
-  { label: 'Emergency & Trauma', pct: 45, color: '#09227d' },
-  { label: 'Cardiac & Chest Pain', pct: 28, color: '#dc0100' },
-  { label: 'Acute Diagnostics & Care', pct: 27, color: '#3b82f6' },
-];
-
 const TESTIMONIALS = [
   {
     name: 'Maha El-Shenawy',
@@ -142,8 +136,6 @@ export default function HomePage() {
   }, []);
 
   const maxCases = 1500;
-  const donutCircumference = 2 * Math.PI * 56;
-  let cumulativePct = 0;
 
   return (
     <div>
@@ -380,32 +372,32 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 4. Interactive Clinical Performance Dashboard & Graphs */}
-      <section style={{ padding: '32px 0 76px', background: 'var(--color-alternate)' }}>
+      {/* 4. Interactive Clinical Performance Dashboard & Graphs (2 Large Charts) */}
+      <section style={{ padding: '24px 0 80px', background: 'var(--color-alternate)' }}>
         <div className="container">
           <Reveal delay={100}>
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
-                gap: 22,
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))',
+                gap: 28,
               }}
             >
-              {/* Chart 1: Monthly Emergency Cases Bar Chart */}
-              <div className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', gap: 10, marginBottom: 16 }}>
+              {/* Chart 1: Large Monthly Emergency Cases Bar Chart */}
+              <div className="card" style={{ padding: '32px 30px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', gap: 12, marginBottom: 24, flexWrap: 'wrap' }}>
                   <div>
-                    <div style={{ fontSize: 12.5, fontWeight: 700, color: '#dc0100', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                      Growth &amp; Outcomes
+                    <div style={{ fontSize: 13, fontWeight: 700, color: '#dc0100', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                      Growth &amp; Clinical Outcomes
                     </div>
-                    <h3 style={{ fontSize: 19, marginTop: 2 }}>Monthly Emergency Cases</h3>
+                    <h3 style={{ fontSize: 24, marginTop: 4 }}>Monthly Emergency Cases Treated</h3>
                   </div>
-                  <span className="badge badge-green">
-                    <TrendingUp size={13} /> {MONTHLY_CASES[hoveredMonth].rate}% Stabilized
+                  <span className="badge badge-green" style={{ fontSize: 13.5, padding: '6px 14px' }}>
+                    <TrendingUp size={15} /> {MONTHLY_CASES[hoveredMonth].rate}% Stabilized
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10, height: 175, paddingTop: 18 }}>
+                <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 14, height: 240, paddingTop: 20 }}>
                   {MONTHLY_CASES.map((m, i) => {
                     const pct = Math.round((m.cases / maxCases) * 100);
                     const active = hoveredMonth === i;
@@ -419,28 +411,29 @@ export default function HomePage() {
                           display: 'flex',
                           flexDirection: 'column',
                           alignItems: 'center',
-                          gap: 6,
+                          gap: 8,
                           height: '100%',
                           justifyContent: 'flex-end',
                           cursor: 'pointer',
                         }}
                       >
-                        <span style={{ fontSize: 11.5, fontWeight: 700, color: active ? '#dc0100' : '#6c757d' }}>
+                        <span style={{ fontSize: 13, fontWeight: 700, color: active ? '#dc0100' : '#6c757d' }}>
                           {m.cases}
                         </span>
                         <div
                           style={{
                             width: '100%',
-                            maxWidth: 38,
+                            maxWidth: 56,
                             height: `${pct}%`,
-                            borderRadius: '10px 10px 4px 4px',
+                            borderRadius: '12px 12px 6px 6px',
                             background: active
                               ? 'linear-gradient(180deg, #dc0100 0%, #ff4d4d 100%)'
                               : 'linear-gradient(180deg, #09227d 0%, #3b5bdb 100%)',
+                            boxShadow: active ? '0 8px 20px rgba(220, 1, 0, 0.25)' : 'none',
                             transition: 'all 0.25s ease',
                           }}
                         />
-                        <span style={{ fontSize: 12.5, fontWeight: 600, color: active ? '#121d35' : '#6c757d' }}>
+                        <span style={{ fontSize: 14, fontWeight: 700, color: active ? '#121d35' : '#6c757d' }}>
                           {m.month}
                         </span>
                       </div>
@@ -449,32 +442,35 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* Chart 2: Response Speed vs. National ER Average */}
-              <div className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                <div style={{ marginBottom: 16 }}>
-                  <div style={{ fontSize: 12.5, fontWeight: 700, color: '#09227d', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                    Speed Benchmark
+              {/* Chart 2: Large Response Speed vs. National ER Average */}
+              <div className="card" style={{ padding: '32px 30px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                <div style={{ marginBottom: 24 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: '#09227d', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                    Response Speed Benchmark
                   </div>
-                  <h3 style={{ fontSize: 19, marginTop: 2 }}>UrgentCare vs. National ER Avg</h3>
+                  <h3 style={{ fontSize: 24, marginTop: 4 }}>UrgentCare vs. National ER Average</h3>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
                   {SPEED_BENCHMARKS.map((b) => {
                     const ourPct = Math.round((b.ours / 45) * 100);
                     const natPct = Math.round((b.national / 45) * 100);
                     return (
                       <div key={b.label}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13.5, fontWeight: 600, marginBottom: 6 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15, fontWeight: 700, marginBottom: 8, gap: 8 }}>
                           <span>{b.label}</span>
-                          <span style={{ color: '#dc0100' }}>
-                            {b.ours} {b.unit} <span style={{ color: '#94a3b8', fontWeight: 500 }}>vs {b.national}m</span>
+                          <span style={{ color: '#dc0100', whiteSpace: 'nowrap' }}>
+                            {b.ours} {b.unit}{' '}
+                            <span style={{ color: '#94a3b8', fontWeight: 500, fontSize: 13.5 }}>
+                              vs {b.national}m avg
+                            </span>
                           </span>
                         </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                          <div style={{ height: 9, borderRadius: 9999, background: '#e9eeff', overflow: 'hidden' }}>
-                            <div style={{ width: `${ourPct}%`, height: '100%', background: '#dc0100', borderRadius: 9999 }} />
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                          <div style={{ height: 13, borderRadius: 9999, background: '#e9eeff', overflow: 'hidden' }}>
+                            <div style={{ width: `${ourPct}%`, height: '100%', background: 'linear-gradient(90deg, #dc0100, #ff4d4d)', borderRadius: 9999 }} />
                           </div>
-                          <div style={{ height: 6, borderRadius: 9999, background: '#eef1f7', overflow: 'hidden' }}>
+                          <div style={{ height: 8, borderRadius: 9999, background: '#eef1f7', overflow: 'hidden' }}>
                             <div style={{ width: `${natPct}%`, height: '100%', background: '#94a3b8', borderRadius: 9999 }} />
                           </div>
                         </div>
@@ -483,66 +479,13 @@ export default function HomePage() {
                   })}
                 </div>
 
-                <div style={{ display: 'flex', gap: 16, marginTop: 14, fontSize: 12, color: '#6c757d' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    <span style={{ width: 10, height: 10, borderRadius: 3, background: '#dc0100' }} /> UrgentCare EMS
+                <div style={{ display: 'flex', gap: 20, marginTop: 22, fontSize: 13.5, color: '#6c757d' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <span style={{ width: 12, height: 12, borderRadius: 4, background: '#dc0100' }} /> UrgentCare ER
                   </span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    <span style={{ width: 10, height: 10, borderRadius: 3, background: '#94a3b8' }} /> National Average
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <span style={{ width: 12, height: 12, borderRadius: 4, background: '#94a3b8' }} /> National ER Average
                   </span>
-                </div>
-              </div>
-
-              {/* Chart 3: Specialty Care Breakdown Donut Chart */}
-              <div className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                <div style={{ marginBottom: 12 }}>
-                  <div style={{ fontSize: 12.5, fontWeight: 700, color: '#09227d', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                    Clinical Specialties
-                  </div>
-                  <h3 style={{ fontSize: 19, marginTop: 2 }}>Emergency Care Breakdown</h3>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-around', gap: 16, flexWrap: 'wrap' }}>
-                  <svg width="144" height="144" viewBox="0 0 144 144" aria-label="Emergency care specialty breakdown">
-                    <circle cx="72" cy="72" r="56" fill="none" stroke="#e9eeff" strokeWidth="18" />
-                    {CARE_BREAKDOWN.map((seg) => {
-                      const dash = (seg.pct / 100) * donutCircumference;
-                      const offset = -((cumulativePct / 100) * donutCircumference);
-                      cumulativePct += seg.pct;
-                      return (
-                        <circle
-                          key={seg.label}
-                          cx="72"
-                          cy="72"
-                          r="56"
-                          fill="none"
-                          stroke={seg.color}
-                          strokeWidth="18"
-                          strokeDasharray={`${dash} ${donutCircumference - dash}`}
-                          strokeDashoffset={offset}
-                          transform="rotate(-90 72 72)"
-                        />
-                      );
-                    })}
-                    <text x="72" y="68" textAnchor="middle" fill="#121d35" fontSize="20" fontWeight="800" fontFamily="Plus Jakarta Sans">
-                      24/7
-                    </text>
-                    <text x="72" y="86" textAnchor="middle" fill="#6c757d" fontSize="11" fontWeight="600">
-                      Full ER Care
-                    </text>
-                  </svg>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    {CARE_BREAKDOWN.map((seg) => (
-                      <div key={seg.label} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13.5 }}>
-                        <span style={{ width: 12, height: 12, borderRadius: 4, background: seg.color, flexShrink: 0 }} />
-                        <div>
-                          <div style={{ fontWeight: 700, color: '#121d35' }}>{seg.pct}%</div>
-                          <div style={{ fontSize: 12.5, color: '#6c757d' }}>{seg.label}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
                 </div>
               </div>
             </div>

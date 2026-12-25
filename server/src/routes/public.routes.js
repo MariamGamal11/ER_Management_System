@@ -181,11 +181,11 @@ router.get('/doctors', async (req, res, next) => {
   }
 });
 
-// POST /api/public/tickets - Guest opens a contact ticket + initial message (no account required)
+// POST /api/public/tickets - Guest / family member opens a contact ticket + initial message
 router.post('/tickets', async (req, res, next) => {
   const conn = await pool.getConnection();
   try {
-    const { name, phone, email, request_type, subject, message_text } = req.body || {};
+    const { name, patient_id, phone, email, request_type, subject, message_text } = req.body || {};
     if (!name || !request_type || !subject || !message_text) {
       return res.status(400).json({
         error: 'Name, request type, subject, and message are required.',
@@ -197,19 +197,27 @@ router.post('/tickets', async (req, res, next) => {
       return res.status(400).json({ error: `Invalid request_type. Allowed: ${validTypes.join(', ')}` });
     }
 
+    const cleanPatientRef = patient_id && String(patient_id).trim() ? String(patient_id).trim() : '';
+    const finalSubject = cleanPatientRef
+      ? `[Patient: ${cleanPatientRef}] ${subject.trim()}`.slice(0, 200)
+      : subject.trim();
+    const finalMessage = cleanPatientRef
+      ? `Patient ID: ${cleanPatientRef}\n${message_text.trim()}`
+      : message_text.trim();
+
     await conn.beginTransaction();
 
     const [reqResult] = await conn.query(
       `INSERT INTO CONTACT_REQUEST (name, phone, email, request_type, subject, status, receptionist_id)
        VALUES (?, ?, ?, ?, ?, 'Open', NULL)`,
-      [name.trim(), phone || null, email || null, request_type, subject.trim()]
+      [name.trim(), phone || null, email || null, request_type, finalSubject]
     );
 
     const requestId = reqResult.insertId;
     await conn.query(
       `INSERT INTO CONTACT_MESSAGE (request_id, sender_receptionist_id, message_text)
        VALUES (?, NULL, ?)`,
-      [requestId, message_text.trim()]
+      [requestId, finalMessage]
     );
 
     await conn.commit();

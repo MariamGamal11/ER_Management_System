@@ -5,6 +5,7 @@ import { apiRequest } from '../../api/client';
 export default function ContactPage() {
   const [form, setForm] = useState({
     name: '',
+    patient_id: '',
     phone: '',
     email: '',
     request_type: 'Inquiry',
@@ -31,6 +32,7 @@ export default function ContactPage() {
       );
       setForm({
         name: '',
+        patient_id: '',
         phone: '',
         email: '',
         request_type: 'Inquiry',
@@ -79,14 +81,14 @@ export default function ContactPage() {
       <section style={{ background: 'var(--color-alternate)', padding: '56px 0 44px', borderBottom: '1px solid var(--color-border)' }}>
         <div className="container">
           <span className="badge badge-red" style={{ marginBottom: 12 }}>
-            Guest Contact Desk
+            Emergency Family &amp; Visitor Desk
           </span>
           <h1 style={{ fontSize: 'clamp(32px, 3.6vw, 48px)', marginBottom: 12 }}>
-            Contact &amp; Support Tickets
+            Family &amp; Emergency Support Tickets
           </h1>
-          <p style={{ maxWidth: 640, fontSize: 17, color: '#364159', margin: 0 }}>
-            Open a support ticket without needing a patient record or login account, or track an
-            existing conversation with our ER receptionists.
+          <p style={{ maxWidth: 660, fontSize: 17, color: '#364159', margin: 0 }}>
+            Patient family members and visitors can open a support ticket with the patient&apos;s ID
+            to request updates, discharge documents, or urgent assistance — no login required.
           </p>
         </div>
       </section>
@@ -101,23 +103,34 @@ export default function ContactPage() {
         >
           {/* Open New Ticket */}
           <div className="card">
-            <h2 style={{ fontSize: 24, marginBottom: 6 }}>Open a New Ticket</h2>
+            <h2 style={{ fontSize: 24, marginBottom: 6 }}>Open a Family / Visitor Ticket</h2>
             <p style={{ fontSize: 14, color: '#6c757d', margin: '0 0 20px' }}>
-              No account required. A receptionist will claim and respond to your inquiry.
+              No account required. Include the Patient ID if you are inquiring on behalf of a
+              family member currently in the ER.
             </p>
 
             {submitErr && <div className="alert alert-error">{submitErr}</div>}
             {submitMsg && <div className="alert alert-success">{submitMsg}</div>}
 
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <div className="field">
-                <label>Full Name *</label>
-                <input
-                  required
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="e.g. Heba Nabil"
-                />
+              <div className="form-grid-2">
+                <div className="field">
+                  <label>Your Full Name (Family / Visitor) *</label>
+                  <input
+                    required
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    placeholder="e.g. Heba Nabil"
+                  />
+                </div>
+                <div className="field">
+                  <label>Patient ID / Number (optional)</label>
+                  <input
+                    value={form.patient_id}
+                    onChange={(e) => setForm({ ...form, patient_id: e.target.value })}
+                    placeholder="e.g. PAT-2026-001"
+                  />
+                </div>
               </div>
 
               <div className="form-grid-2">
