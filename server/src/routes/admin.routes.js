@@ -184,4 +184,51 @@ router.post('/staff', requireRole('Admin'), async (req, res, next) => {
   }
 });
 
+// DELETE /api/admin/staff/:personId - Delete a staff member (protected by ON DELETE RESTRICT if clinical history exists)
+router.delete('/staff/:personId', requireRole('Admin'), async (req, res, next) => {
+  const conn = await pool.getConnection();
+  try {
+    const personId = Number(req.params.personId);
+    if (!personId) {
+      return res.status(400).json({ error: 'Invalid person_id.' });
+    }
+    if (personId === req.user.person_id) {
+      return res.status(400).json({ error: 'You cannot delete your own active admin account.' });
+    }
+
+    await conn.beginTransaction();
+
+    // Deleting EMPLOYEE cascades to DOCTOR/NURSE/RECEPTIONIST/USER_ACCOUNT and sets NULL on optional links.
+    // If the employee has clinical/audit history (vitals, triage, treatments, bed assignments),
+    // MySQL ON DELETE RESTRICT blocks it automatically.
+    const [delRes] = await conn.query('DELETE FROM EMPLOYEE WHERE person_id = ?', [personId]);
+    if (delRes.affectedRows === 0) {
+      await conn.rollback();
+      return res.status(404).json({ error: 'Staff member not found.' });
+    }
+
+    // Only delete the PERSON row if this person is not also registered as a PATIENT
+    const [patientRows] = await conn.query('SELECT person_id FROM PATIENT WHERE person_id = ?', [
+      personId,
+    ]);
+    if (patientRows.length === 0) {
+      await conn.query('DELETE FROM PERSON WHERE person_id = ?', [personId]);
+    }
+
+    await conn.commit();
+    return res.json({ deleted_person_id: personId, message: 'Staff member deleted.' });
+  } catch (err) {
+    await conn.rollback();
+    if (err && err.code === 'ER_ROW_IS_REFERENCED_2') {
+      return res.status(409).json({
+        error:
+          'Cannot delete this staff member because they have existing clinical, triage, treatment, or bed-assignment records (protected by ON DELETE RESTRICT).',
+      });
+    }
+    return next(err);
+  } finally {
+    conn.release();
+  }
+});
+
 module.exports = router;

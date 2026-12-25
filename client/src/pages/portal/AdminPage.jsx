@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Shield, UserPlus, X } from 'lucide-react';
+import { Shield, UserPlus, X, Trash2 } from 'lucide-react';
 import { apiRequest } from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
 
 const EMPTY_STAFF = {
   role: 'Doctor',
@@ -20,6 +21,7 @@ const EMPTY_STAFF = {
 };
 
 export default function AdminPage() {
+  const { user } = useAuth();
   const [data, setData] = useState(null);
   const [deptId, setDeptId] = useState('');
   const [managerId, setManagerId] = useState('');
@@ -79,6 +81,19 @@ export default function AdminPage() {
       setModalErr(e2.message);
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleDeleteStaff(staff) {
+    if (!window.confirm(`Delete staff member "${staff.name}" (${staff.role})?`)) return;
+    setErr('');
+    setMsg('');
+    try {
+      await apiRequest(`/admin/staff/${staff.person_id}`, { method: 'DELETE' });
+      setMsg(`Staff member "${staff.name}" deleted.`);
+      loadAll();
+    } catch (e) {
+      setErr(e.message);
     }
   }
 
@@ -159,6 +174,7 @@ export default function AdminPage() {
                 <th>Job Title</th>
                 <th>Username</th>
                 <th>Salary</th>
+                <th>Action</th>
               </tr>
             </thead>
             <tbody>
@@ -170,6 +186,20 @@ export default function AdminPage() {
                   <td>{s.job_title}</td>
                   <td><code>{s.username || '—'}</code></td>
                   <td>{s.salary != null ? `$${Number(s.salary).toLocaleString()}` : '—'}</td>
+                  <td>
+                    {s.person_id !== user?.person_id ? (
+                      <button
+                        type="button"
+                        className="btn btn-outline-dark btn-sm"
+                        style={{ color: '#dc0100', borderColor: '#ffe5e5' }}
+                        onClick={() => handleDeleteStaff(s)}
+                      >
+                        <Trash2 size={14} /> Delete
+                      </button>
+                    ) : (
+                      <span className="badge badge-gray">Current</span>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
