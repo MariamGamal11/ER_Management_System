@@ -8,7 +8,6 @@ import PortalLayout from './components/PortalLayout';
 import ProtectedRoute from './components/ProtectedRoute';
 
 import HomePage from './pages/public/HomePage';
-import DepartmentsPage from './pages/public/DepartmentsPage';
 import DoctorsPage from './pages/public/DoctorsPage';
 import ContactPage from './pages/public/ContactPage';
 import LoginPage from './pages/public/LoginPage';
@@ -53,7 +52,6 @@ export default function App() {
           {/* Multi-Page Public Visitor Portal */}
           <Route element={<PublicLayout />}>
             <Route path="/" element={<HomePage />} />
-            <Route path="/departments" element={<DepartmentsPage />} />
             <Route path="/doctors" element={<DoctorsPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/login" element={<LoginPage />} />

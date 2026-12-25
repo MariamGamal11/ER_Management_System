@@ -28,7 +28,6 @@ export default function Footer() {
             <h4 style={{ color: '#ffffff', fontSize: 16, marginBottom: 14 }}>Navigation</h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 14.5 }}>
               <Link to="/">Home</Link>
-              <Link to="/departments">Departments &amp; Beds</Link>
               <Link to="/doctors">Doctors Directory</Link>
               <Link to="/contact">Contact &amp; Support Tickets</Link>
               <Link to="/login">Staff Portal Login</Link>

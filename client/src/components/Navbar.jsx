@@ -89,9 +89,6 @@ export default function Navbar() {
           <NavLink to="/" end style={navLinkStyle}>
             Home
           </NavLink>
-          <NavLink to="/departments" style={navLinkStyle}>
-            Departments
-          </NavLink>
           <NavLink to="/doctors" style={navLinkStyle}>
             Doctors
           </NavLink>
@@ -127,9 +124,6 @@ export default function Navbar() {
         <div className="mobile-nav-drawer">
           <NavLink to="/" end style={mobileLinkStyle}>
             Home
-          </NavLink>
-          <NavLink to="/departments" style={mobileLinkStyle}>
-            Departments
           </NavLink>
           <NavLink to="/doctors" style={mobileLinkStyle}>
             Doctors
