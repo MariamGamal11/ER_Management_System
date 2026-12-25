@@ -5,6 +5,22 @@ const { requireAuth } = require('../middleware/auth');
 const router = express.Router();
 router.use(requireAuth);
 
+const VALID_MODES = ['Ambulance', 'Walk-in', 'Transfer', 'Police'];
+
+async function generateNextPatientNo(conn) {
+  const year = new Date().getFullYear();
+  const [[row]] = await conn.query('SELECT COUNT(*) AS cnt FROM PATIENT');
+  let seq = Number(row.cnt || 0) + 1;
+  while (true) {
+    const candidate = `PAT-${year}-${String(seq).padStart(3, '0')}`;
+    const [exists] = await conn.query('SELECT person_id FROM PATIENT WHERE patient_no = ?', [
+      candidate,
+    ]);
+    if (exists.length === 0) return candidate;
+    seq += 1;
+  }
+}
+
 // GET /api/visits/patients - List all patients
 router.get('/patients', async (req, res, next) => {
   try {
@@ -30,7 +46,150 @@ router.get('/patients', async (req, res, next) => {
   }
 });
 
-// POST /api/visits/patients - Register identified or unidentified patient
+// POST /api/visits/quick-intake - 1-step New Patient (identified/unidentified) OR Returning Patient + ER Visit
+router.post('/quick-intake', async (req, res, next) => {
+  const conn = await pool.getConnection();
+  try {
+    const {
+      mode, // 'new' | 'unidentified' | 'returning'
+      patient_id,
+      patient_no,
+      ssn,
+      name,
+      sex,
+      birth_date,
+      phone,
+      address,
+      medical_history,
+      arrival_mode,
+      chief_complaint,
+    } = req.body || {};
+
+    if (!arrival_mode || !VALID_MODES.includes(arrival_mode)) {
+      return res.status(400).json({ error: `Valid arrival_mode required (${VALID_MODES.join(', ')}).` });
+    }
+
+    await conn.beginTransaction();
+
+    let finalPatientId = patient_id ? Number(patient_id) : null;
+    let finalPatientNo = patient_no ? String(patient_no).trim() : '';
+
+    if (mode === 'returning') {
+      if (!finalPatientId) {
+        await conn.rollback();
+        return res.status(400).json({ error: 'Please select a returning patient.' });
+      }
+      const [[existing]] = await conn.query(
+        'SELECT person_id, patient_no FROM PATIENT WHERE person_id = ?',
+        [finalPatientId]
+      );
+      if (!existing) {
+        await conn.rollback();
+        return res.status(404).json({ error: 'Selected patient not found.' });
+      }
+      finalPatientNo = existing.patient_no;
+    } else {
+      const isUnidentified = mode === 'unidentified';
+      if (!isUnidentified && (!name || !name.trim())) {
+        await conn.rollback();
+        return res.status(400).json({ error: 'Full Name is required for identified patients.' });
+      }
+      if (sex && !['M', 'F'].includes(sex)) {
+        await conn.rollback();
+        return res.status(400).json({ error: "Sex must be 'M' or 'F'." });
+      }
+
+      if (!finalPatientNo) {
+        finalPatientNo = await generateNextPatientNo(conn);
+      }
+
+      const [pRes] = await conn.query(
+        'INSERT INTO PERSON (ssn, name, sex, birth_date) VALUES (?, ?, ?, ?)',
+        [
+          isUnidentified ? null : ssn ? ssn.trim() : null,
+          isUnidentified ? null : name.trim(),
+          sex || null,
+          isUnidentified ? null : birth_date || null,
+        ]
+      );
+      finalPatientId = pRes.insertId;
+
+      await conn.query(
+        `INSERT INTO PATIENT (person_id, patient_no, phone, address, medical_history, is_unidentified)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [
+          finalPatientId,
+          finalPatientNo,
+          isUnidentified ? null : phone || null,
+          isUnidentified ? null : address || null,
+          medical_history || null,
+          isUnidentified,
+        ]
+      );
+    }
+
+    const [vRes] = await conn.query(
+      `INSERT INTO ER_VISIT (arrival_mode, chief_complaint, status, patient_id)
+       VALUES (?, ?, 'Active', ?)`,
+      [arrival_mode, chief_complaint ? chief_complaint.trim() : null, finalPatientId]
+    );
+
+    await conn.commit();
+    return res.status(201).json({
+      visit_id: vRes.insertId,
+      person_id: finalPatientId,
+      patient_no: finalPatientNo,
+      status: 'Active',
+    });
+  } catch (err) {
+    await conn.rollback();
+    return next(err);
+  } finally {
+    conn.release();
+  }
+});
+
+// PATCH /api/visits/patients/:personId/identify - Update identity for an unidentified patient
+router.patch('/patients/:personId/identify', async (req, res, next) => {
+  const conn = await pool.getConnection();
+  try {
+    const personId = Number(req.params.personId);
+    const { name, ssn, sex, birth_date, phone, address, medical_history } = req.body || {};
+
+    if (!name || !name.trim()) {
+      return res.status(400).json({ error: 'Full Name is required to identify the patient.' });
+    }
+    if (sex && !['M', 'F'].includes(sex)) {
+      return res.status(400).json({ error: "Sex must be 'M' or 'F'." });
+    }
+
+    await conn.beginTransaction();
+
+    await conn.query(
+      `UPDATE PERSON
+       SET name = ?, ssn = ?, sex = COALESCE(?, sex), birth_date = ?
+       WHERE person_id = ?`,
+      [name.trim(), ssn ? ssn.trim() : null, sex || null, birth_date || null, personId]
+    );
+
+    await conn.query(
+      `UPDATE PATIENT
+       SET phone = ?, address = ?, medical_history = COALESCE(?, medical_history), is_unidentified = FALSE
+       WHERE person_id = ?`,
+      [phone || null, address || null, medical_history || null, personId]
+    );
+
+    await conn.commit();
+    return res.json({ person_id: personId, name: name.trim(), is_unidentified: false });
+  } catch (err) {
+    await conn.rollback();
+    return next(err);
+  } finally {
+    conn.release();
+  }
+});
+
+// POST /api/visits/patients - Register identified or unidentified patient (auto-generates patient_no if blank)
 router.post('/patients', async (req, res, next) => {
   const conn = await pool.getConnection();
   try {
@@ -46,9 +205,6 @@ router.post('/patients', async (req, res, next) => {
       is_unidentified,
     } = req.body || {};
 
-    if (!patient_no) {
-      return res.status(400).json({ error: 'patient_no is required (e.g. PAT-2026-010).' });
-    }
     if (sex && !['M', 'F'].includes(sex)) {
       return res.status(400).json({ error: "sex must be 'M' or 'F'." });
     }
@@ -59,8 +215,12 @@ router.post('/patients', async (req, res, next) => {
 
     await conn.beginTransaction();
 
+    const finalPatientNo = patient_no && patient_no.trim()
+      ? patient_no.trim()
+      : await generateNextPatientNo(conn);
+
     const [pRes] = await conn.query(
-      `INSERT INTO PERSON (ssn, name, sex, birth_date) VALUES (?, ?, ?, ?)`,
+      'INSERT INTO PERSON (ssn, name, sex, birth_date) VALUES (?, ?, ?, ?)',
       [ssn || null, name || null, sex || null, birth_date || null]
     );
     const personId = pRes.insertId;
@@ -68,11 +228,11 @@ router.post('/patients', async (req, res, next) => {
     await conn.query(
       `INSERT INTO PATIENT (person_id, patient_no, phone, address, medical_history, is_unidentified)
        VALUES (?, ?, ?, ?, ?, ?)`,
-      [personId, patient_no.trim(), phone || null, address || null, medical_history || null, unid]
+      [personId, finalPatientNo, phone || null, address || null, medical_history || null, unid]
     );
 
     await conn.commit();
-    return res.status(201).json({ person_id: personId, patient_no: patient_no.trim() });
+    return res.status(201).json({ person_id: personId, patient_no: finalPatientNo });
   } catch (err) {
     await conn.rollback();
     return next(err);
@@ -125,13 +285,12 @@ router.get('/', async (req, res, next) => {
 router.post('/', async (req, res, next) => {
   try {
     const { patient_id, arrival_mode, chief_complaint } = req.body || {};
-    const validModes = ['Ambulance', 'Walk-in', 'Transfer', 'Police'];
 
     if (!patient_id || !arrival_mode) {
       return res.status(400).json({ error: 'patient_id and arrival_mode are required.' });
     }
-    if (!validModes.includes(arrival_mode)) {
-      return res.status(400).json({ error: `Invalid arrival_mode. Allowed: ${validModes.join(', ')}` });
+    if (!VALID_MODES.includes(arrival_mode)) {
+      return res.status(400).json({ error: `Invalid arrival_mode. Allowed: ${VALID_MODES.join(', ')}` });
     }
 
     const [result] = await pool.query(
