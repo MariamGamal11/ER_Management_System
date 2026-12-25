@@ -94,4 +94,94 @@ router.patch('/departments/:id/manager', requireRole('Admin'), async (req, res, 
   }
 });
 
+// POST /api/admin/staff - Admin adds a new Doctor, Nurse, Receptionist, or Admin in one transaction
+router.post('/staff', requireRole('Admin'), async (req, res, next) => {
+  const conn = await pool.getConnection();
+  try {
+    const {
+      role,
+      name,
+      ssn,
+      sex,
+      birth_date,
+      employee_id,
+      job_title,
+      salary,
+      username,
+      password,
+      doctor_id,
+      specialty,
+      degree,
+      dept_id,
+    } = req.body || {};
+
+    const validRoles = ['Doctor', 'Nurse', 'Receptionist', 'Admin'];
+    if (!validRoles.includes(role)) {
+      return res.status(400).json({ error: `Invalid role. Allowed: ${validRoles.join(', ')}` });
+    }
+    if (!name || !employee_id || !job_title || !username || !password) {
+      return res.status(400).json({
+        error: 'Name, Employee ID, Job Title, Username, and Password are required.',
+      });
+    }
+    if (sex && !['M', 'F'].includes(sex)) {
+      return res.status(400).json({ error: "Sex must be 'M' or 'F'." });
+    }
+    if (salary !== undefined && salary !== '' && Number(salary) < 0) {
+      return res.status(400).json({ error: 'Salary cannot be negative.' });
+    }
+    if (role === 'Doctor' && (!doctor_id || !specialty || !dept_id)) {
+      return res.status(400).json({
+        error: 'Doctor ID, Specialty, and Department are required when adding a Doctor.',
+      });
+    }
+
+    await conn.beginTransaction();
+
+    // 1. PERSON
+    const [pRes] = await conn.query(
+      'INSERT INTO PERSON (ssn, name, sex, birth_date) VALUES (?, ?, ?, ?)',
+      [ssn ? ssn.trim() : null, name.trim(), sex || null, birth_date || null]
+    );
+    const personId = pRes.insertId;
+
+    // 2. EMPLOYEE
+    await conn.query(
+      'INSERT INTO EMPLOYEE (person_id, employee_id, job_title, salary) VALUES (?, ?, ?, ?)',
+      [personId, employee_id.trim(), job_title.trim(), salary !== '' && salary !== undefined ? Number(salary) : null]
+    );
+
+    // 3. Disjoint Staff Subtype
+    if (role === 'Doctor') {
+      await conn.query(
+        'INSERT INTO DOCTOR (person_id, doctor_id, specialty, degree, dept_id) VALUES (?, ?, ?, ?, ?)',
+        [personId, doctor_id.trim(), specialty.trim(), degree ? degree.trim() : null, Number(dept_id)]
+      );
+    } else if (role === 'Nurse') {
+      await conn.query('INSERT INTO NURSE (person_id) VALUES (?)', [personId]);
+    } else if (role === 'Receptionist') {
+      await conn.query('INSERT INTO RECEPTIONIST (person_id) VALUES (?)', [personId]);
+    }
+
+    // 4. USER_ACCOUNT (managed by the logged-in Admin)
+    await conn.query(
+      'INSERT INTO USER_ACCOUNT (employee_person_id, username, password_hash, admin_user_id) VALUES (?, ?, ?, ?)',
+      [personId, username.trim(), password, req.user.user_id]
+    );
+
+    await conn.commit();
+    return res.status(201).json({
+      person_id: personId,
+      role,
+      name: name.trim(),
+      username: username.trim(),
+    });
+  } catch (err) {
+    await conn.rollback();
+    return next(err);
+  } finally {
+    conn.release();
+  }
+});
+
 module.exports = router;
