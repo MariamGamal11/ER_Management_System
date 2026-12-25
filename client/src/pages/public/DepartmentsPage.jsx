@@ -138,7 +138,7 @@ export default function DepartmentsPage() {
             </div>
           </div>
 
-          <div className="card data-table-wrap" style={{ padding: 0, overflow: 'hidden' }}>
+          <div className="card data-table-wrap" style={{ padding: 0, overflowX: 'auto' }}>
             <table className="data-table">
               <thead>
                 <tr>

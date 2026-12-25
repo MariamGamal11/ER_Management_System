@@ -80,7 +80,7 @@ export default function TicketsPage() {
       {msg && <div className="alert alert-success">{msg}</div>}
 
       <div className="responsive-2col" style={{ alignItems: 'start' }}>
-        <div className="card data-table-wrap" style={{ padding: 0, overflow: 'hidden' }}>
+        <div className="card data-table-wrap" style={{ padding: 0, overflowX: 'auto' }}>
           <table className="data-table">
             <thead>
               <tr>
