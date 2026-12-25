@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { HeartPulse, ClipboardList } from 'lucide-react';
+import { HeartPulse, ClipboardList, Pencil } from 'lucide-react';
 import { apiRequest } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 
@@ -25,6 +25,7 @@ export default function ClinicalPage() {
     triage_level: '3',
     notes: '',
   });
+  const [editingTriageId, setEditingTriageId] = useState(null);
 
   async function loadAll() {
     try {
@@ -63,13 +64,33 @@ export default function ClinicalPage() {
     setErr('');
     setMsg('');
     try {
-      const res = await apiRequest('/clinical/triage', { method: 'POST', body: tForm });
-      setMsg(`Triage assessment #${res.triage_id} saved.`);
-      setTForm({ ...tForm, notes: '' });
+      if (editingTriageId) {
+        await apiRequest(`/clinical/triage/${editingTriageId}`, {
+          method: 'PATCH',
+          body: { triage_level: tForm.triage_level, notes: tForm.notes },
+        });
+        setMsg(`Triage assessment #${editingTriageId} updated.`);
+        setEditingTriageId(null);
+        setTForm({ visit_id: '', triage_level: '3', notes: '' });
+      } else {
+        const res = await apiRequest('/clinical/triage', { method: 'POST', body: tForm });
+        setMsg(`Triage assessment #${res.triage_id} saved.`);
+        setTForm({ ...tForm, notes: '' });
+      }
       loadAll();
     } catch (e2) {
       setErr(e2.message);
     }
+  }
+
+  function startEditTriage(row) {
+    setEditingTriageId(row.triage_id);
+    setTForm({
+      visit_id: String(row.visit_id),
+      triage_level: String(row.triage_level),
+      notes: row.notes || '',
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   return (
@@ -161,13 +182,19 @@ export default function ClinicalPage() {
         )}
 
         {/* Triage Form */}
-        <div className="card">
-          <h2 style={{ fontSize: 19, marginBottom: 14 }}>Record Triage Assessment</h2>
+        <div className="card" style={editingTriageId ? { borderColor: '#09227d', background: '#f5f7ff' } : undefined}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+            <h2 style={{ fontSize: 19 }}>
+              {editingTriageId ? `Edit Triage Assessment #${editingTriageId}` : 'Record Triage Assessment'}
+            </h2>
+            {editingTriageId && <span className="badge badge-navy">Editing</span>}
+          </div>
           <form onSubmit={handleTriage} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div className="field">
               <label>ER Visit *</label>
               <select
                 required
+                disabled={Boolean(editingTriageId)}
                 value={tForm.visit_id}
                 onChange={(e) => setTForm({ ...tForm, visit_id: e.target.value })}
               >
@@ -201,9 +228,23 @@ export default function ClinicalPage() {
                 placeholder="Acuity rationale & immediate orders..."
               />
             </div>
-            <button type="submit" className="btn btn-primary btn-sm">
-              <ClipboardList size={15} /> Save Triage Assessment
-            </button>
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button type="submit" className="btn btn-primary btn-sm">
+                <ClipboardList size={15} /> {editingTriageId ? 'Update Triage' : 'Save Triage Assessment'}
+              </button>
+              {editingTriageId && (
+                <button
+                  type="button"
+                  className="btn btn-outline-dark btn-sm"
+                  onClick={() => {
+                    setEditingTriageId(null);
+                    setTForm({ visit_id: '', triage_level: '3', notes: '' });
+                  }}
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
           </form>
         </div>
       </div>
@@ -255,6 +296,7 @@ export default function ClinicalPage() {
                 <th>Assessed By</th>
                 <th>Notes</th>
                 <th>Assessed At</th>
+                <th>Action</th>
               </tr>
             </thead>
             <tbody>
@@ -270,6 +312,15 @@ export default function ClinicalPage() {
                   <td>{t.assessor_name}</td>
                   <td>{t.notes || '—'}</td>
                   <td>{new Date(t.assessed_at).toLocaleString()}</td>
+                  <td>
+                    <button
+                      type="button"
+                      className="btn btn-outline-dark btn-sm"
+                      onClick={() => startEditTriage(t)}
+                    >
+                      <Pencil size={13} /> Edit
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>

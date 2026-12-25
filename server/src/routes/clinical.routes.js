@@ -138,4 +138,31 @@ router.post('/triage', async (req, res, next) => {
   }
 });
 
+// PATCH /api/clinical/triage/:id - Edit an existing triage assessment in place
+router.patch('/triage/:id', async (req, res, next) => {
+  try {
+    const triageId = Number(req.params.id);
+    const { triage_level, notes } = req.body || {};
+    const level = Number(triage_level);
+    if (!triageId || !Number.isInteger(level) || level < 1 || level > 5) {
+      return res.status(400).json({ error: 'Valid triage_level (integer 1 to 5) is required.' });
+    }
+
+    const [result] = await pool.query(
+      `UPDATE TRIAGE_ASSESSMENT
+       SET triage_level = ?, notes = ?, assessed_by = ?, assessed_at = CURRENT_TIMESTAMP
+       WHERE triage_id = ?`,
+      [level, notes || null, req.user.person_id, triageId]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: 'Triage assessment not found.' });
+    }
+
+    return res.json({ triage_id: triageId, triage_level: level, notes: notes || null });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 module.exports = router;
