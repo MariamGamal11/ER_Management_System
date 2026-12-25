@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Stethoscope, Pill, Plus, Trash2 } from 'lucide-react';
+import { Stethoscope, Pill, Plus, Trash2, Pencil } from 'lucide-react';
 import { apiRequest } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 
@@ -14,6 +14,7 @@ export default function TreatmentsPage() {
   const [treatVisitId, setTreatVisitId] = useState('');
   const [rxVisitId, setRxVisitId] = useState('');
   const [rxItems, setRxItems] = useState([{ med_id: '', instructions: '' }]);
+  const [editingRxId, setEditingRxId] = useState(null);
 
   async function loadAll() {
     try {
@@ -53,17 +54,37 @@ export default function TreatmentsPage() {
     setErr('');
     setMsg('');
     try {
-      const res = await apiRequest('/treatments/prescriptions', {
-        method: 'POST',
-        body: { visit_id: rxVisitId, medications: rxItems },
-      });
-      setMsg(`Prescription #${res.prescription_id} issued for Visit #${rxVisitId}.`);
+      if (editingRxId) {
+        await apiRequest(`/treatments/prescriptions/${editingRxId}`, {
+          method: 'PATCH',
+          body: { medications: rxItems },
+        });
+        setMsg(`Prescription #${editingRxId} updated.`);
+        setEditingRxId(null);
+      } else {
+        const res = await apiRequest('/treatments/prescriptions', {
+          method: 'POST',
+          body: { visit_id: rxVisitId, medications: rxItems },
+        });
+        setMsg(`Prescription #${res.prescription_id} issued for Visit #${rxVisitId}.`);
+      }
       setRxVisitId('');
       setRxItems([{ med_id: '', instructions: '' }]);
       loadAll();
     } catch (e2) {
       setErr(e2.message);
     }
+  }
+
+  function startEditRx(t) {
+    setEditingRxId(t.prescription_id);
+    setRxVisitId(String(t.visit_id));
+    setRxItems(
+      t.medications.length > 0
+        ? t.medications.map((m) => ({ med_id: String(m.med_id), instructions: m.instructions }))
+        : [{ med_id: '', instructions: '' }]
+    );
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   return (
@@ -103,12 +124,22 @@ export default function TreatmentsPage() {
             </form>
           </div>
 
-          <div className="card">
-            <h2 style={{ fontSize: 19, marginBottom: 14 }}>Issue Prescription</h2>
+          <div className="card" style={editingRxId ? { borderColor: '#dc0100', background: '#fff4f4' } : undefined}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+              <h2 style={{ fontSize: 19 }}>
+                {editingRxId ? `Edit Prescription #${editingRxId}` : 'Issue Prescription'}
+              </h2>
+              {editingRxId && <span className="badge badge-red">Editing</span>}
+            </div>
             <form onSubmit={handleCreatePrescription} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div className="field">
                 <label>ER Visit *</label>
-                <select required value={rxVisitId} onChange={(e) => setRxVisitId(e.target.value)}>
+                <select
+                  required
+                  disabled={Boolean(editingRxId)}
+                  value={rxVisitId}
+                  onChange={(e) => setRxVisitId(e.target.value)}
+                >
                   <option value="">-- Select Visit --</option>
                   {visits.map((v) => (
                     <option key={v.visit_id} value={v.visit_id}>
@@ -160,7 +191,7 @@ export default function TreatmentsPage() {
                 </div>
               ))}
 
-              <div style={{ display: 'flex', gap: 10 }}>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   className="btn btn-outline-dark btn-sm"
@@ -169,8 +200,21 @@ export default function TreatmentsPage() {
                   <Plus size={14} /> Add Medication
                 </button>
                 <button type="submit" className="btn btn-accent btn-sm">
-                  <Pill size={15} /> Issue Prescription
+                  <Pill size={15} /> {editingRxId ? 'Update Prescription' : 'Issue Prescription'}
                 </button>
+                {editingRxId && (
+                  <button
+                    type="button"
+                    className="btn btn-outline-dark btn-sm"
+                    onClick={() => {
+                      setEditingRxId(null);
+                      setRxVisitId('');
+                      setRxItems([{ med_id: '', instructions: '' }]);
+                    }}
+                  >
+                    Cancel
+                  </button>
+                )}
               </div>
             </form>
           </div>
@@ -188,6 +232,7 @@ export default function TreatmentsPage() {
                 <th>Doctor</th>
                 <th>Prescription</th>
                 <th>Medications &amp; Instructions</th>
+                {user?.role === 'Doctor' && <th>Action</th>}
               </tr>
             </thead>
             <tbody>
@@ -219,6 +264,19 @@ export default function TreatmentsPage() {
                       '—'
                     )}
                   </td>
+                  {user?.role === 'Doctor' && (
+                    <td>
+                      {t.prescription_id && t.doctor_person_id === user.person_id && (
+                        <button
+                          type="button"
+                          className="btn btn-outline-dark btn-sm"
+                          onClick={() => startEditRx(t)}
+                        >
+                          <Pencil size={13} /> Edit Rx
+                        </button>
+                      )}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

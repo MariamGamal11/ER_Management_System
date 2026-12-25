@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Shield, UserPlus, X, Trash2 } from 'lucide-react';
+import { Shield, UserPlus, X, Trash2, Pencil } from 'lucide-react';
 import { apiRequest } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 
@@ -32,6 +32,9 @@ export default function AdminPage() {
   const [staffForm, setStaffForm] = useState(EMPTY_STAFF);
   const [modalErr, setModalErr] = useState('');
   const [saving, setSaving] = useState(false);
+
+  const [editStaff, setEditStaff] = useState(null);
+  const [editForm, setEditForm] = useState({ job_title: '', salary: '' });
 
   async function loadAll() {
     try {
@@ -81,6 +84,23 @@ export default function AdminPage() {
       setModalErr(e2.message);
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleUpdateStaff(e) {
+    e.preventDefault();
+    setErr('');
+    setMsg('');
+    try {
+      await apiRequest(`/admin/staff/${editStaff.person_id}`, {
+        method: 'PATCH',
+        body: editForm,
+      });
+      setMsg(`Updated "${editStaff.name}" successfully.`);
+      setEditStaff(null);
+      loadAll();
+    } catch (e2) {
+      setErr(e2.message);
     }
   }
 
@@ -186,7 +206,20 @@ export default function AdminPage() {
                   <td>{s.job_title}</td>
                   <td><code>{s.username || '—'}</code></td>
                   <td>{s.salary != null ? `$${Number(s.salary).toLocaleString()}` : '—'}</td>
-                  <td>
+                  <td style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn btn-outline-dark btn-sm"
+                      onClick={() => {
+                        setEditStaff(s);
+                        setEditForm({
+                          job_title: s.job_title || '',
+                          salary: s.salary != null ? String(s.salary) : '',
+                        });
+                      }}
+                    >
+                      <Pencil size={13} /> Edit
+                    </button>
                     {s.person_id !== user?.person_id ? (
                       <button
                         type="button"
@@ -206,6 +239,74 @@ export default function AdminPage() {
           </table>
         </div>
       </div>
+
+      {/* Edit Staff Modal */}
+      {editStaff && (
+        <div
+          onClick={() => setEditStaff(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(12, 23, 56, 0.55)',
+            backdropFilter: 'blur(3px)',
+            zIndex: 80,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16,
+          }}
+        >
+          <div
+            className="card page-enter"
+            onClick={(e) => e.stopPropagation()}
+            style={{ width: '100%', maxWidth: 460, borderRadius: 22, padding: '24px 26px' }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <div>
+                <h2 style={{ fontSize: 20, color: '#09227d' }}>Edit {editStaff.name}</h2>
+                <p style={{ margin: '2px 0 0', fontSize: 13, color: '#6c757d' }}>
+                  {editStaff.employee_id} • {editStaff.role}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditStaff(null)}
+                style={{ background: '#f5f7ff', border: 'none', borderRadius: 10, padding: 7, cursor: 'pointer' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <form onSubmit={handleUpdateStaff} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div className="field">
+                <label>Job Title *</label>
+                <input
+                  required
+                  value={editForm.job_title}
+                  onChange={(e) => setEditForm({ ...editForm, job_title: e.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label>Salary ($)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={editForm.salary}
+                  onChange={(e) => setEditForm({ ...editForm, salary: e.target.value })}
+                />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6 }}>
+                <button type="button" className="btn btn-outline-dark btn-sm" onClick={() => setEditStaff(null)}>
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary btn-sm">
+                  Save Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Add Staff Member Popup Modal */}
       {modalOpen && (

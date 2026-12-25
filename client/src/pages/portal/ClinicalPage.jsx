@@ -19,6 +19,7 @@ export default function ClinicalPage() {
     temperature: '37.0',
     spo2: '98',
   });
+  const [editingVitalsId, setEditingVitalsId] = useState(null);
 
   const [tForm, setTForm] = useState({
     visit_id: '',
@@ -51,12 +52,34 @@ export default function ClinicalPage() {
     setErr('');
     setMsg('');
     try {
-      const res = await apiRequest('/clinical/vitals', { method: 'POST', body: vForm });
-      setMsg(`Vitals record #${res.vitals_id} saved.`);
+      if (editingVitalsId) {
+        await apiRequest(`/clinical/vitals/${editingVitalsId}`, {
+          method: 'PATCH',
+          body: vForm,
+        });
+        setMsg(`Vitals record #${editingVitalsId} updated.`);
+        setEditingVitalsId(null);
+      } else {
+        const res = await apiRequest('/clinical/vitals', { method: 'POST', body: vForm });
+        setMsg(`Vitals record #${res.vitals_id} saved.`);
+      }
       loadAll();
     } catch (e2) {
       setErr(e2.message);
     }
+  }
+
+  function startEditVitals(row) {
+    setEditingVitalsId(row.vitals_id);
+    setVForm({
+      visit_id: String(row.visit_id),
+      bp_sys: row.bp_sys != null ? String(row.bp_sys) : '',
+      bp_dia: row.bp_dia != null ? String(row.bp_dia) : '',
+      heart_rate: row.heart_rate != null ? String(row.heart_rate) : '',
+      temperature: row.temperature != null ? String(row.temperature) : '',
+      spo2: row.spo2 != null ? String(row.spo2) : '',
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   async function handleTriage(e) {
@@ -108,16 +131,19 @@ export default function ClinicalPage() {
       <div className="responsive-2col" style={{ marginBottom: 28 }}>
         {/* Vitals Form (Shown only to Nurses) */}
         {user?.role === 'Nurse' && (
-          <div className="card">
+          <div className="card" style={editingVitalsId ? { borderColor: '#dc0100', background: '#fff4f4' } : undefined}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-              <h2 style={{ fontSize: 19 }}>Record Vital Signs</h2>
-              <span className="badge badge-red">Nurse</span>
+              <h2 style={{ fontSize: 19 }}>
+                {editingVitalsId ? `Edit Vitals #${editingVitalsId}` : 'Record Vital Signs'}
+              </h2>
+              <span className="badge badge-red">{editingVitalsId ? 'Editing' : 'Nurse'}</span>
             </div>
             <form onSubmit={handleVitals} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div className="field">
                 <label>ER Visit *</label>
                 <select
                   required
+                  disabled={Boolean(editingVitalsId)}
                   value={vForm.visit_id}
                   onChange={(e) => setVForm({ ...vForm, visit_id: e.target.value })}
                 >
@@ -174,9 +200,20 @@ export default function ClinicalPage() {
                   />
                 </div>
               </div>
-              <button type="submit" className="btn btn-accent btn-sm">
-                <HeartPulse size={15} /> Save Vitals
-              </button>
+              <div style={{ display: 'flex', gap: 10 }}>
+                <button type="submit" className="btn btn-accent btn-sm">
+                  <HeartPulse size={15} /> {editingVitalsId ? 'Update Vitals' : 'Save Vitals'}
+                </button>
+                {editingVitalsId && (
+                  <button
+                    type="button"
+                    className="btn btn-outline-dark btn-sm"
+                    onClick={() => setEditingVitalsId(null)}
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
             </form>
           </div>
         )}
@@ -264,6 +301,7 @@ export default function ClinicalPage() {
                 <th>SpO2</th>
                 <th>Nurse</th>
                 <th>Recorded At</th>
+                {user?.role === 'Nurse' && <th>Action</th>}
               </tr>
             </thead>
             <tbody>
@@ -277,6 +315,17 @@ export default function ClinicalPage() {
                   <td>{v.spo2}%</td>
                   <td>{v.nurse_name}</td>
                   <td>{new Date(v.recorded_at).toLocaleString()}</td>
+                  {user?.role === 'Nurse' && (
+                    <td>
+                      <button
+                        type="button"
+                        className="btn btn-outline-dark btn-sm"
+                        onClick={() => startEditVitals(v)}
+                      >
+                        <Pencil size={13} /> Edit
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

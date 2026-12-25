@@ -159,4 +159,53 @@ router.post('/prescriptions', requireRole('Doctor'), async (req, res, next) => {
   }
 });
 
+// PATCH /api/treatments/prescriptions/:id - Doctor edits medications on their OWN prescription
+router.patch('/prescriptions/:id', requireRole('Doctor'), async (req, res, next) => {
+  const conn = await pool.getConnection();
+  try {
+    const prescriptionId = Number(req.params.id);
+    const { medications } = req.body || {};
+
+    if (!Array.isArray(medications) || medications.length === 0) {
+      return res.status(400).json({ error: 'At least one medication with instructions is required.' });
+    }
+    for (const item of medications) {
+      if (!item.med_id || !item.instructions || !item.instructions.trim()) {
+        return res.status(400).json({ error: 'Each medication item must include med_id and instructions.' });
+      }
+    }
+
+    await conn.beginTransaction();
+
+    const [[rx]] = await conn.query(
+      'SELECT prescription_id, doctor_person_id FROM PRESCRIPTION WHERE prescription_id = ?',
+      [prescriptionId]
+    );
+    if (!rx) {
+      await conn.rollback();
+      return res.status(404).json({ error: 'Prescription not found.' });
+    }
+    if (rx.doctor_person_id !== req.user.person_id) {
+      await conn.rollback();
+      return res.status(403).json({ error: 'You can only edit prescriptions that you issued.' });
+    }
+
+    await conn.query('DELETE FROM PRESCRIPTION_MEDICATION WHERE prescription_id = ?', [prescriptionId]);
+    for (const item of medications) {
+      await conn.query(
+        'INSERT INTO PRESCRIPTION_MEDICATION (prescription_id, med_id, instructions) VALUES (?, ?, ?)',
+        [prescriptionId, Number(item.med_id), item.instructions.trim()]
+      );
+    }
+
+    await conn.commit();
+    return res.json({ prescription_id: prescriptionId, updated: true });
+  } catch (err) {
+    await conn.rollback();
+    return next(err);
+  } finally {
+    conn.release();
+  }
+});
+
 module.exports = router;

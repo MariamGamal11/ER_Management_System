@@ -82,6 +82,47 @@ router.post('/vitals', requireRole('Nurse'), async (req, res, next) => {
   }
 });
 
+// PATCH /api/clinical/vitals/:id - ONLY NURSES can edit an existing vitals record
+router.patch('/vitals/:id', requireRole('Nurse'), async (req, res, next) => {
+  try {
+    const vitalsId = Number(req.params.id);
+    const { bp_sys, bp_dia, heart_rate, temperature, spo2 } = req.body || {};
+    if (bp_sys !== undefined && bp_sys !== '' && Number(bp_sys) <= 0) {
+      return res.status(400).json({ error: 'Systolic BP (bp_sys) must be greater than 0.' });
+    }
+    if (bp_dia !== undefined && bp_dia !== '' && Number(bp_dia) <= 0) {
+      return res.status(400).json({ error: 'Diastolic BP (bp_dia) must be greater than 0.' });
+    }
+    if (heart_rate !== undefined && heart_rate !== '' && Number(heart_rate) <= 0) {
+      return res.status(400).json({ error: 'Heart rate must be greater than 0.' });
+    }
+    if (spo2 !== undefined && spo2 !== '' && (Number(spo2) < 0 || Number(spo2) > 100)) {
+      return res.status(400).json({ error: 'SpO2 must be between 0 and 100.' });
+    }
+
+    const [result] = await pool.query(
+      `UPDATE VITALS_RECORD
+       SET bp_sys = ?, bp_dia = ?, heart_rate = ?, temperature = ?, spo2 = ?, recorded_by = ?, recorded_at = CURRENT_TIMESTAMP
+       WHERE vitals_id = ?`,
+      [
+        bp_sys ? Number(bp_sys) : null,
+        bp_dia ? Number(bp_dia) : null,
+        heart_rate ? Number(heart_rate) : null,
+        temperature ? Number(temperature) : null,
+        spo2 ? Number(spo2) : null,
+        req.user.person_id,
+        vitalsId,
+      ]
+    );
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: 'Vitals record not found.' });
+    }
+    return res.json({ vitals_id: vitalsId });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 // GET /api/clinical/triage - List triage assessments (separate from vitals)
 router.get('/triage', async (req, res, next) => {
   try {
@@ -117,8 +158,8 @@ router.get('/triage', async (req, res, next) => {
   }
 });
 
-// POST /api/clinical/triage - Any authorized employee can record a triage assessment
-router.post('/triage', async (req, res, next) => {
+// POST /api/clinical/triage - Authorized clinical staff (Nurse, Doctor, Admin) can record triage
+router.post('/triage', requireRole('Nurse', 'Doctor', 'Admin'), async (req, res, next) => {
   try {
     const { visit_id, triage_level, notes } = req.body || {};
     const level = Number(triage_level);
@@ -139,7 +180,7 @@ router.post('/triage', async (req, res, next) => {
 });
 
 // PATCH /api/clinical/triage/:id - Edit an existing triage assessment in place
-router.patch('/triage/:id', async (req, res, next) => {
+router.patch('/triage/:id', requireRole('Nurse', 'Doctor', 'Admin'), async (req, res, next) => {
   try {
     const triageId = Number(req.params.id);
     const { triage_level, notes } = req.body || {};

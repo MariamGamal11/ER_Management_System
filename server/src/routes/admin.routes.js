@@ -184,6 +184,31 @@ router.post('/staff', requireRole('Admin'), async (req, res, next) => {
   }
 });
 
+// PATCH /api/admin/staff/:personId - Admin updates employee job_title and/or salary
+router.patch('/staff/:personId', requireRole('Admin'), async (req, res, next) => {
+  try {
+    const personId = Number(req.params.personId);
+    const { job_title, salary } = req.body || {};
+    if (!job_title || !job_title.trim()) {
+      return res.status(400).json({ error: 'Job Title is required.' });
+    }
+    if (salary !== undefined && salary !== '' && Number(salary) < 0) {
+      return res.status(400).json({ error: 'Salary cannot be negative.' });
+    }
+
+    const [result] = await pool.query(
+      'UPDATE EMPLOYEE SET job_title = ?, salary = ? WHERE person_id = ?',
+      [job_title.trim(), salary !== '' && salary !== undefined ? Number(salary) : null, personId]
+    );
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: 'Employee not found.' });
+    }
+    return res.json({ person_id: personId, job_title: job_title.trim(), salary });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 // DELETE /api/admin/staff/:personId - Delete a staff member (protected by ON DELETE RESTRICT if clinical history exists)
 router.delete('/staff/:personId', requireRole('Admin'), async (req, res, next) => {
   const conn = await pool.getConnection();

@@ -1,6 +1,6 @@
 const express = require('express');
 const pool = require('../config/db');
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -33,8 +33,8 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-// POST /api/payments - Create a payment for an ER visit
-router.post('/', async (req, res, next) => {
+// POST /api/payments - Create a payment for an ER visit (Receptionist or Admin only)
+router.post('/', requireRole('Receptionist', 'Admin'), async (req, res, next) => {
   try {
     const { visit_id, amount, method, status } = req.body || {};
     const validMethods = ['Cash', 'Card', 'Insurance', 'Bank Transfer'];
@@ -65,8 +65,33 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-// PATCH /api/payments/:id/refund - Simulate a refund
-router.patch('/:id/refund', async (req, res, next) => {
+// PATCH /api/payments/:id/status - Mark a Pending payment as Paid or Cancelled (Receptionist or Admin)
+router.patch('/:id/status', requireRole('Receptionist', 'Admin'), async (req, res, next) => {
+  try {
+    const paymentId = Number(req.params.id);
+    const { status } = req.body || {};
+    if (!['Paid', 'Cancelled'].includes(status)) {
+      return res.status(400).json({ error: "Status must be 'Paid' or 'Cancelled'." });
+    }
+
+    const [result] = await pool.query(
+      `UPDATE PAYMENT
+       SET status = ?,
+           paid_at = CASE WHEN ? = 'Paid' THEN COALESCE(paid_at, CURRENT_TIMESTAMP) ELSE paid_at END
+       WHERE payment_id = ?`,
+      [status, status, paymentId]
+    );
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: 'Payment record not found.' });
+    }
+    return res.json({ payment_id: paymentId, status });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// PATCH /api/payments/:id/refund - Simulate a refund (Receptionist or Admin only)
+router.patch('/:id/refund', requireRole('Receptionist', 'Admin'), async (req, res, next) => {
   try {
     const paymentId = Number(req.params.id);
     const { refund_amount, refund_reason } = req.body || {};

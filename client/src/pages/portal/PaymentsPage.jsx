@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CreditCard, RotateCcw } from 'lucide-react';
+import { CreditCard, RotateCcw, CheckCircle2, XCircle } from 'lucide-react';
 import { apiRequest } from '../../api/client';
 
 export default function PaymentsPage() {
@@ -48,6 +48,18 @@ export default function PaymentsPage() {
       setMsg(`Refund processed for Payment #${refundId}.`);
       setRefundId(null);
       setRefundForm({ refund_amount: '', refund_reason: '' });
+      loadAll();
+    } catch (e2) {
+      setErr(e2.message);
+    }
+  }
+
+  async function handleStatusChange(id, status) {
+    setErr('');
+    setMsg('');
+    try {
+      await apiRequest(`/payments/${id}/status`, { method: 'PATCH', body: { status } });
+      setMsg(`Payment #${id} marked as ${status}.`);
       loadAll();
     } catch (e2) {
       setErr(e2.message);
@@ -184,8 +196,24 @@ export default function PaymentsPage() {
                       ? `$${Number(p.refund_amount).toFixed(2)} (${p.refund_reason})`
                       : '—'}
                   </td>
-                  <td>
-                    {p.status !== 'Refunded' && (
+                  <td style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    {p.status === 'Pending' && (
+                      <>
+                        <button
+                          className="btn btn-primary btn-sm"
+                          onClick={() => handleStatusChange(p.payment_id, 'Paid')}
+                        >
+                          <CheckCircle2 size={13} /> Mark Paid
+                        </button>
+                        <button
+                          className="btn btn-outline-dark btn-sm"
+                          onClick={() => handleStatusChange(p.payment_id, 'Cancelled')}
+                        >
+                          <XCircle size={13} /> Cancel
+                        </button>
+                      </>
+                    )}
+                    {p.status === 'Paid' && (
                       <button
                         className="btn btn-outline-dark btn-sm"
                         onClick={() => setRefundId(p.payment_id)}
