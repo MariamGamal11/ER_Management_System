@@ -1,0 +1,288 @@
+import React, { useEffect, useState } from 'react';
+import { HeartPulse, ClipboardList } from 'lucide-react';
+import { apiRequest } from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
+
+export default function ClinicalPage() {
+  const { user } = useAuth();
+  const [visits, setVisits] = useState([]);
+  const [vitals, setVitals] = useState([]);
+  const [triage, setTriage] = useState([]);
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+
+  const [vForm, setVForm] = useState({
+    visit_id: '',
+    bp_sys: '120',
+    bp_dia: '80',
+    heart_rate: '78',
+    temperature: '37.0',
+    spo2: '98',
+  });
+
+  const [tForm, setTForm] = useState({
+    visit_id: '',
+    triage_level: '3',
+    notes: '',
+  });
+
+  async function loadAll() {
+    try {
+      const [vs, vit, tri] = await Promise.all([
+        apiRequest('/visits'),
+        apiRequest('/clinical/vitals'),
+        apiRequest('/clinical/triage'),
+      ]);
+      setVisits(vs);
+      setVitals(vit);
+      setTriage(tri);
+    } catch (e) {
+      setErr(e.message);
+    }
+  }
+
+  useEffect(() => {
+    loadAll();
+  }, []);
+
+  async function handleVitals(e) {
+    e.preventDefault();
+    setErr('');
+    setMsg('');
+    try {
+      const res = await apiRequest('/clinical/vitals', { method: 'POST', body: vForm });
+      setMsg(`Vitals record #${res.vitals_id} saved.`);
+      loadAll();
+    } catch (e2) {
+      setErr(e2.message);
+    }
+  }
+
+  async function handleTriage(e) {
+    e.preventDefault();
+    setErr('');
+    setMsg('');
+    try {
+      const res = await apiRequest('/clinical/triage', { method: 'POST', body: tForm });
+      setMsg(`Triage assessment #${res.triage_id} saved.`);
+      setTForm({ ...tForm, notes: '' });
+      loadAll();
+    } catch (e2) {
+      setErr(e2.message);
+    }
+  }
+
+  return (
+    <div>
+      <h1 style={{ fontSize: 28, marginBottom: 6 }}>Vitals &amp; Triage Assessments</h1>
+      <p style={{ color: '#6c757d', margin: '0 0 24px' }}>
+        Only <strong>Nurses</strong> can record vital signs (<code>VITALS_RECORD</code>). Triage
+        assessments (<code>TRIAGE_ASSESSMENT</code>) are kept separate and can be recorded by any
+        authorized staff employee.
+      </p>
+
+      {err && <div className="alert alert-error">{err}</div>}
+      {msg && <div className="alert alert-success">{msg}</div>}
+
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
+          gap: 22,
+          marginBottom: 28,
+        }}
+      >
+        {/* Vitals Form (Shown only to Nurses) */}
+        {user?.role === 'Nurse' && (
+          <div className="card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+              <h2 style={{ fontSize: 19 }}>Record Vital Signs</h2>
+              <span className="badge badge-red">Nurse</span>
+            </div>
+            <form onSubmit={handleVitals} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div className="field">
+                <label>ER Visit *</label>
+                <select
+                  required
+                  value={vForm.visit_id}
+                  onChange={(e) => setVForm({ ...vForm, visit_id: e.target.value })}
+                >
+                  <option value="">-- Select Visit --</option>
+                  {visits.map((v) => (
+                    <option key={v.visit_id} value={v.visit_id}>
+                      Visit #{v.visit_id} — {v.patient_name} ({v.status})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div className="field">
+                  <label>BP Systolic</label>
+                  <input
+                    type="number"
+                    value={vForm.bp_sys}
+                    onChange={(e) => setVForm({ ...vForm, bp_sys: e.target.value })}
+                  />
+                </div>
+                <div className="field">
+                  <label>BP Diastolic</label>
+                  <input
+                    type="number"
+                    value={vForm.bp_dia}
+                    onChange={(e) => setVForm({ ...vForm, bp_dia: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+                <div className="field">
+                  <label>HR (bpm)</label>
+                  <input
+                    type="number"
+                    value={vForm.heart_rate}
+                    onChange={(e) => setVForm({ ...vForm, heart_rate: e.target.value })}
+                  />
+                </div>
+                <div className="field">
+                  <label>Temp (°C)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={vForm.temperature}
+                    onChange={(e) => setVForm({ ...vForm, temperature: e.target.value })}
+                  />
+                </div>
+                <div className="field">
+                  <label>SpO2 (%)</label>
+                  <input
+                    type="number"
+                    value={vForm.spo2}
+                    onChange={(e) => setVForm({ ...vForm, spo2: e.target.value })}
+                  />
+                </div>
+              </div>
+              <button type="submit" className="btn btn-accent btn-sm">
+                <HeartPulse size={15} /> Save Vitals
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* Triage Form */}
+        <div className="card">
+          <h2 style={{ fontSize: 19, marginBottom: 14 }}>Record Triage Assessment</h2>
+          <form onSubmit={handleTriage} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="field">
+              <label>ER Visit *</label>
+              <select
+                required
+                value={tForm.visit_id}
+                onChange={(e) => setTForm({ ...tForm, visit_id: e.target.value })}
+              >
+                <option value="">-- Select Visit --</option>
+                {visits.map((v) => (
+                  <option key={v.visit_id} value={v.visit_id}>
+                    Visit #{v.visit_id} — {v.patient_name} ({v.status})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label>Triage Level (1 = Resuscitation .. 5 = Non-Urgent) *</label>
+              <select
+                value={tForm.triage_level}
+                onChange={(e) => setTForm({ ...tForm, triage_level: e.target.value })}
+              >
+                <option value="1">1 — Resuscitation (Immediate)</option>
+                <option value="2">2 — Emergent</option>
+                <option value="3">3 — Urgent</option>
+                <option value="4">4 — Less Urgent</option>
+                <option value="5">5 — Non-Urgent</option>
+              </select>
+            </div>
+            <div className="field">
+              <label>Clinical Notes</label>
+              <textarea
+                rows={4}
+                value={tForm.notes}
+                onChange={(e) => setTForm({ ...tForm, notes: e.target.value })}
+                placeholder="Acuity rationale & immediate orders..."
+              />
+            </div>
+            <button type="submit" className="btn btn-primary btn-sm">
+              <ClipboardList size={15} /> Save Triage Assessment
+            </button>
+          </form>
+        </div>
+      </div>
+
+      {/* Tables */}
+      <div className="card" style={{ marginBottom: 24 }}>
+        <h2 style={{ fontSize: 19, marginBottom: 14 }}>Recent Vitals Records</h2>
+        <div className="data-table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Visit #</th>
+                <th>Patient</th>
+                <th>BP (mmHg)</th>
+                <th>HR</th>
+                <th>Temp</th>
+                <th>SpO2</th>
+                <th>Nurse</th>
+                <th>Recorded At</th>
+              </tr>
+            </thead>
+            <tbody>
+              {vitals.map((v) => (
+                <tr key={v.vitals_id}>
+                  <td><strong>#{v.visit_id}</strong></td>
+                  <td>{v.patient_name}</td>
+                  <td>{v.bp_sys}/{v.bp_dia}</td>
+                  <td>{v.heart_rate} bpm</td>
+                  <td>{v.temperature} °C</td>
+                  <td>{v.spo2}%</td>
+                  <td>{v.nurse_name}</td>
+                  <td>{new Date(v.recorded_at).toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="card">
+        <h2 style={{ fontSize: 19, marginBottom: 14 }}>Recent Triage Assessments</h2>
+        <div className="data-table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Visit #</th>
+                <th>Patient</th>
+                <th>Level</th>
+                <th>Assessed By</th>
+                <th>Notes</th>
+                <th>Assessed At</th>
+              </tr>
+            </thead>
+            <tbody>
+              {triage.map((t) => (
+                <tr key={t.triage_id}>
+                  <td><strong>#{t.visit_id}</strong></td>
+                  <td>{t.patient_name}</td>
+                  <td>
+                    <span className={`badge ${t.triage_level <= 2 ? 'badge-red' : 'badge-amber'}`}>
+                      Level {t.triage_level}
+                    </span>
+                  </td>
+                  <td>{t.assessor_name}</td>
+                  <td>{t.notes || '—'}</td>
+                  <td>{new Date(t.assessed_at).toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}

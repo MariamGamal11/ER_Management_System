@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" fill="none">
+  <style>
+    @keyframes heliHover {
+      0%, 100% { transform: translate(275px, 95px); }
+      50% { transform: translate(275px, 84px); }
+    }
+    @keyframes rotorSpin {
+      0%, 100% { transform: scaleX(1); }
+      50% { transform: scaleX(0.18); }
+    }
+    @keyframes iconFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+    @keyframes pulseLine {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+    .heli-group {
+      animation: heliHover 3.4s ease-in-out infinite;
+    }
+    .heli-rotor {
+      transform-origin: 147px 11px;
+      animation: rotorSpin 0.22s linear infinite;
+    }
+    .float-icons {
+      animation: iconFloat 4.2s ease-in-out infinite;
+    }
+    .pulse-ecg {
+      animation: pulseLine 1.8s ease-in-out infinite;
+    }
+  </style>
+  <!-- Soft pastel background shapes -->
+  <ellipse cx="360" cy="255" rx="220" ry="185" fill="#DCE6FF" opacity="0.72"/>
+  <circle cx="145" cy="185" r="58" fill="#E6EEFF" opacity="0.9"/>
+  <circle cx="535" cy="130" r="34" fill="#FFE5E5" opacity="0.85"/>
+
+  <!-- Subtle background medical icons -->
+  <g class="float-icons" stroke="#9EB4E6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.7">
+    <!-- Medical cross top-left -->
+    <path d="M126 168h10v-10h12v10h10v12h-10v10h-12v-10h-10z"/>
+    <!-- Medical cross top-center -->
+    <path d="M298 92h8v-8h10v8h8v10h-8v8h-10v-8h-8z"/>
+    <!-- Clipboard right -->
+    <rect x="498" y="295" width="38" height="48" rx="6"/>
+    <path d="M510 295v-5h14v5M507 314h20M507 324h14"/>
+    <!-- Heartbeat pulse -->
+    <path class="pulse-ecg" d="M202 120h18l7-14 10 26 8-12h18" stroke="#DC0100" opacity="0.55"/>
+  </g>
+
+  <!-- Botanical leaves -->
+  <g fill="#9BB5EC" opacity="0.6">
+    <path d="M110 385 C95 340 65 320 55 325 C65 355 82 375 110 385 Z"/>
+    <path d="M125 385 C115 330 100 295 112 288 C128 310 135 350 125 385 Z"/>
+    <path d="M535 385 C552 340 582 318 594 326 C582 356 562 375 535 385 Z"/>
+    <path d="M518 385 C526 328 548 292 536 286 C518 308 510 348 518 385 Z"/>
+  </g>
+
+  <!-- Ground line -->
+  <rect x="85" y="384" width="470" height="8" rx="4" fill="#09227D"/>
+
+  <!-- Rescue Helicopter -->
+  <g class="heli-group" transform="translate(275, 95)">
+    <!-- Main rotor -->
+    <rect class="heli-rotor" x="65" y="8" width="165" height="6" rx="3" fill="#09227D"/>
+    <rect x="142" y="14" width="10" height="16" rx="3" fill="#121D35"/>
+    <!-- Tail boom -->
+    <path d="M88 64 L16 54 L16 66 L88 80 Z" fill="#FFFFFF" stroke="#09227D" stroke-width="2.5"/>
+    <!-- Tail rotor fin -->
+    <path d="M10 34 L26 34 L22 68 L8 68 Z" fill="#FFFFFF" stroke="#09227D" stroke-width="2.5"/>
+    <circle cx="17" cy="48" r="12" fill="#DC0100" opacity="0.9"/>
+    <circle cx="17" cy="48" r="4" fill="#FFFFFF"/>
+    <!-- Cabin body -->
+    <path d="M84 44 C95 28 178 24 218 46 C236 56 244 74 238 92 C233 106 218 112 195 112 L105 112 C86 112 76 98 78 76 Z" fill="#FFFFFF" stroke="#09227D" stroke-width="3"/>
+    <!-- Red emergency stripe -->
+    <path d="M81 84 L238 84 L236 93 L84 93 Z" fill="#DC0100"/>
+    <!-- Cockpit windows -->
+    <path d="M150 38 C178 36 206 44 222 62 C228 69 229 76 226 80 L150 80 Z" fill="#3B82F6" opacity="0.82"/>
+    <rect x="108" y="45" width="32" height="28" rx="6" fill="#60A5FA" opacity="0.75"/>
+    <!-- Medical cross on cabin -->
+    <rect x="92" y="54" width="12" height="4" rx="1" fill="#DC0100"/>
+    <rect x="96" y="50" width="4" height="12" rx="1" fill="#DC0100"/>
+    <!-- Landing skids -->
+    <path d="M120 112 L114 128 M194 112 L200 128" stroke="#121D35" stroke-width="4" stroke-linecap="round"/>
+    <path d="M98 128 L224 128 C230 128 234 124 236 120" stroke="#121D35" stroke-width="4.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Stretcher + Patient -->
+  <g transform="translate(248, 250)">
+    <!-- Patient lying on stretcher -->
+    <circle cx="174" cy="30" r="11" fill="#F5C2A3"/>
+    <path d="M167 24 C172 17 183 18 185 27 C179 25 173 25 167 24 Z" fill="#121D35"/>
+    <!-- Torso & blanket -->
+    <rect x="116" y="24" width="48" height="18" rx="8" fill="#60A5FA"/>
+    <rect x="46" y="25" width="76" height="17" rx="8" fill="#DC0100"/>
+    <!-- Stretcher mattress -->
+    <rect x="26" y="42" width="174" height="10" rx="5" fill="#93C5FD"/>
+    <!-- Stretcher metal frame -->
+    <rect x="18" y="52" width="190" height="7" rx="3.5" fill="#F59E0B"/>
+    <!-- Crossed collapsible legs -->
+    <path d="M46 59 L46 124 M178 59 L178 124" stroke="#D97706" stroke-width="5" stroke-linecap="round"/>
+    <path d="M46 66 L178 112 M178 66 L46 112" stroke="#F59E0B" stroke-width="4" stroke-linecap="round"/>
+    <!-- Wheels -->
+    <circle cx="46" cy="128" r="7" fill="#121D35"/>
+    <circle cx="178" cy="128" r="7" fill="#121D35"/>
+  </g>
+
+  <!-- Paramedic 1 (Left, pushing stretcher) -->
+  <g transform="translate(152, 224)">
+    <!-- Head & hair -->
+    <circle cx="62" cy="24" r="12" fill="#F5C2A3"/>
+    <path d="M51 22 C44 16 32 18 28 28 C38 30 48 29 55 24 Z" fill="#121D35"/>
+    <path d="M51 20 C54 10 68 10 72 18 C66 18 58 18 51 20 Z" fill="#121D35"/>
+    <!-- Navy jacket -->
+    <path d="M52 38 L78 42 L94 70 L78 86 L46 84 L38 56 Z" fill="#09227D"/>
+    <!-- Arms reaching stretcher -->
+    <path d="M72 48 L112 72" stroke="#09227D" stroke-width="11" stroke-linecap="round"/>
+    <circle cx="115" cy="74" r="5.5" fill="#F5C2A3"/>
+    <!-- Legs running -->
+    <path d="M56 84 L32 126 L12 118" stroke="#121D35" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M68 84 L82 124 L94 152" stroke="#09227D" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Shoes -->
+    <ellipse cx="98" cy="156" rx="11" ry="5" fill="#3B82F6"/>
+    <ellipse cx="9" cy="119" rx="9" ry="5" fill="#3B82F6"/>
+  </g>
+
+  <!-- Paramedic 2 (Center-right, guiding patient & waving to helicopter) -->
+  <g transform="translate(308, 214)">
+    <!-- Head -->
+    <circle cx="52" cy="24" r="12" fill="#F5C2A3"/>
+    <path d="M41 21 C44 11 60 11 63 20 C57 18 47 18 41 21 Z" fill="#121D35"/>
+    <!-- Scrubs top -->
+    <path d="M36 40 L68 40 L72 90 L34 90 Z" fill="#1D4ED8"/>
+    <!-- Red badge on chest -->
+    <rect x="48" y="54" width="10" height="3.5" rx="1" fill="#FFFFFF"/>
+    <rect x="51.2" y="50.8" width="3.5" height="10" rx="1" fill="#FFFFFF"/>
+    <!-- Left arm signaling helicopter -->
+    <path d="M64 46 L94 26" stroke="#1D4ED8" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="97" cy="24" r="5" fill="#F5C2A3"/>
+    <!-- Right arm holding stretcher -->
+    <path d="M40 48 L22 76" stroke="#1D4ED8" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="20" cy="79" r="5" fill="#F5C2A3"/>
+    <!-- Legs running -->
+    <path d="M44 90 L22 134 L8 128" stroke="#09227D" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M60 90 L78 130 L92 162" stroke="#09227D" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Shoes -->
+    <ellipse cx="97" cy="166" rx="11" ry="5" fill="#DC0100"/>
+    <ellipse cx="5" cy="128" rx="9" ry="5" fill="#DC0100"/>
+  </g>
+</svg>

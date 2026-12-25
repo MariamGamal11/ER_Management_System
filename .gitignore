@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+client/dist/
+
+# Environment secrets
+.env
+server/.env
+client/.env
+
+# Large local reference video (exceeds GitHub 50MB warning)
+front_end_template.mp4
+
+# OS / Editor
+.DS_Store
+Thumbs.db

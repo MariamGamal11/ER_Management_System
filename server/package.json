@@ -1,0 +1,17 @@
+{
+  "name": "ems-server",
+  "version": "1.0.0",
+  "description": "Emergency Management System - Node.js + Express + MySQL API",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1",
+    "jsonwebtoken": "^9.0.2",
+    "mysql2": "^3.11.3"
+  }
+}
