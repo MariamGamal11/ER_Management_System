@@ -2,7 +2,6 @@ USE emergency_management_system;
 
 -- ----------------------------------------------------------------------------
 -- Query 1: Active ER Visits with Patient Details
--- Concepts: INNER JOIN, WHERE filtering, ORDER BY (Lecture 2 & Lab 5/6)
 -- ----------------------------------------------------------------------------
 SELECT
     V.visit_id,
@@ -19,7 +18,6 @@ ORDER BY V.arrival_time DESC;
 
 -- ----------------------------------------------------------------------------
 -- Query 2: Department Activity — Number of Doctors & Average Salary
--- Concepts: Multi-table INNER JOIN, GROUP BY, HAVING, COUNT, AVG (Lecture 3)
 -- ----------------------------------------------------------------------------
 SELECT
     DEPT.name AS department_name,
@@ -34,7 +32,6 @@ ORDER BY avg_salary DESC;
 
 -- ----------------------------------------------------------------------------
 -- Query 3: Room & Bed Allocation — Currently Occupied Beds
--- Concepts: Multi-table INNER JOIN, IS NULL check, ORDER BY (Lecture 2 & Lab 6)
 -- ----------------------------------------------------------------------------
 SELECT
     R.room_no,
@@ -52,7 +49,6 @@ ORDER BY R.room_no;
 
 -- ----------------------------------------------------------------------------
 -- Query 4: Billing Summary — Total Revenue by Payment Method
--- Concepts: GROUP BY, COUNT, SUM, ORDER BY (Lecture 3 & Lab 5)
 -- ----------------------------------------------------------------------------
 SELECT
     method,
@@ -64,7 +60,6 @@ ORDER BY total_amount DESC;
 
 -- ----------------------------------------------------------------------------
 -- Query 5: Unpaid ER Visits (Visits Without Any Payment Record)
--- Concepts: Correlated Subquery with NOT EXISTS (Lecture 4 & Lab 6)
 -- ----------------------------------------------------------------------------
 SELECT
     V.visit_id,
