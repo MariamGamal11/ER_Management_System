@@ -1,6 +1,7 @@
 const express = require('express');
 const pool = require('../config/db');
 const { requireAuth, requireRole } = require('../middleware/auth');
+const { syncRoomStatus } = require('../utils/bedSync');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -80,13 +81,37 @@ router.post('/assign', requireRole('Receptionist'), async (req, res, next) => {
 
     await conn.beginTransaction();
 
-    // Verify bed is not in Maintenance
-    const [[bed]] = await conn.query('SELECT bed_id, service_status FROM BED WHERE bed_id = ?', [
-      Number(bed_id),
-    ]);
+    // Verify ER visit exists and is Active
+    const [[visit]] = await conn.query(
+      'SELECT visit_id, status FROM ER_VISIT WHERE visit_id = ?',
+      [Number(visit_id)]
+    );
+    if (!visit) {
+      await conn.rollback();
+      return res.status(404).json({ error: 'ER visit not found.' });
+    }
+    if (visit.status !== 'Active') {
+      await conn.rollback();
+      return res.status(409).json({
+        error: `Cannot assign a bed to a ${visit.status} ER visit. Only Active visits can be assigned beds.`,
+      });
+    }
+
+    // Verify bed and its room are not in Maintenance
+    const [[bed]] = await conn.query(
+      `SELECT B.bed_id, B.service_status, B.room_id, R.status AS room_status
+       FROM BED AS B
+       INNER JOIN ROOM AS R ON B.room_id = R.room_id
+       WHERE B.bed_id = ?`,
+      [Number(bed_id)]
+    );
     if (!bed) {
       await conn.rollback();
       return res.status(404).json({ error: 'Bed not found.' });
+    }
+    if (bed.room_status === 'Maintenance') {
+      await conn.rollback();
+      return res.status(409).json({ error: 'Cannot assign a bed in a room that is currently under Maintenance.' });
     }
     if (bed.service_status === 'Maintenance') {
       await conn.rollback();
@@ -133,6 +158,7 @@ router.post('/assign', requireRole('Receptionist'), async (req, res, next) => {
       await conn.query("UPDATE BED SET service_status = 'Occupied' WHERE bed_id = ?", [
         Number(bed_id),
       ]);
+      await syncRoomStatus(conn, bed.room_id);
     }
 
     await conn.commit();
@@ -154,7 +180,10 @@ router.patch('/assignments/:id/release', requireRole('Receptionist'), async (req
 
     await conn.beginTransaction();
     const [[row]] = await conn.query(
-      'SELECT assignment_id, bed_id, start_time, end_time FROM BED_ASSIGNMENT WHERE assignment_id = ?',
+      `SELECT BA.assignment_id, BA.bed_id, BA.start_time, BA.end_time, B.room_id
+       FROM BED_ASSIGNMENT AS BA
+       INNER JOIN BED AS B ON BA.bed_id = B.bed_id
+       WHERE BA.assignment_id = ?`,
       [assignmentId]
     );
     if (!row) {
@@ -174,7 +203,11 @@ router.patch('/assignments/:id/release', requireRole('Receptionist'), async (req
       endDt,
       assignmentId,
     ]);
-    await conn.query("UPDATE BED SET service_status = 'Available' WHERE bed_id = ?", [row.bed_id]);
+    await conn.query(
+      "UPDATE BED SET service_status = 'Available' WHERE bed_id = ? AND service_status <> 'Maintenance'",
+      [row.bed_id]
+    );
+    await syncRoomStatus(conn, row.room_id);
 
     await conn.commit();
     return res.json({ assignment_id: assignmentId, end_time: endDt });

@@ -74,14 +74,16 @@ export default function BedsPage() {
           <h2 style={{ fontSize: 19, marginBottom: 14 }}>Assign Bed to ER Visit</h2>
           <form onSubmit={handleAssign} style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'end' }}>
             <div className="field" style={{ flex: 1, minWidth: 220 }}>
-              <label>ER Visit *</label>
+              <label>Active ER Visit *</label>
               <select required value={visitId} onChange={(e) => setVisitId(e.target.value)}>
-                <option value="">-- Select Visit --</option>
-                {visits.map((v) => (
-                  <option key={v.visit_id} value={v.visit_id}>
-                    Visit #{v.visit_id} — {v.patient_name} ({v.status})
-                  </option>
-                ))}
+                <option value="">-- Select Active Visit --</option>
+                {visits
+                  .filter((v) => v.status === 'Active')
+                  .map((v) => (
+                    <option key={v.visit_id} value={v.visit_id}>
+                      Visit #{v.visit_id} — {v.patient_name} ({v.status})
+                    </option>
+                  ))}
               </select>
             </div>
             <div className="field" style={{ flex: 1, minWidth: 220 }}>
@@ -90,7 +92,8 @@ export default function BedsPage() {
                 <option value="">-- Select Bed --</option>
                 {beds.map((b) => (
                   <option key={b.bed_id} value={b.bed_id}>
-                    {b.room_no} / {b.bed_no} ({b.room_type}) — {b.service_status}
+                    {b.room_no} / {b.bed_no} ({b.room_type}) —{' '}
+                    {b.room_status === 'Maintenance' ? 'Room Maintenance' : b.service_status}
                   </option>
                 ))}
               </select>

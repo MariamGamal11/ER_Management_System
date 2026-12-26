@@ -1,6 +1,7 @@
 const express = require('express');
 const pool = require('../config/db');
 const { requireAuth } = require('../middleware/auth');
+const { syncRoomStatus } = require('../utils/bedSync');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -305,8 +306,9 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-// PATCH /api/visits/:id/depart - Record visit departure, disposition, and destination
+// PATCH /api/visits/:id/depart - Record visit departure, disposition, destination, and auto-release active bed
 router.patch('/:id/depart', async (req, res, next) => {
+  const conn = await pool.getConnection();
   try {
     const visitId = Number(req.params.id);
     const { departure_time, disposition, destination, status } = req.body || {};
@@ -330,32 +332,69 @@ router.patch('/:id/depart', async (req, res, next) => {
       });
     }
 
-    const [[visit]] = await pool.query(
+    await conn.beginTransaction();
+
+    const [[visit]] = await conn.query(
       'SELECT visit_id, arrival_time FROM ER_VISIT WHERE visit_id = ?',
       [visitId]
     );
     if (!visit) {
+      await conn.rollback();
       return res.status(404).json({ error: 'ER visit not found.' });
     }
 
     const depTime = departure_time ? new Date(departure_time) : new Date();
     if (Number.isNaN(depTime.getTime()) || depTime < new Date(visit.arrival_time)) {
+      await conn.rollback();
       return res.status(400).json({
         error: 'departure_time cannot be earlier than arrival_time.',
       });
     }
 
     const finalStatus = status && validStatuses.includes(status) ? status : 'Completed';
-    await pool.query(
+    await conn.query(
       `UPDATE ER_VISIT
        SET departure_time = ?, disposition = ?, destination = ?, status = ?
        WHERE visit_id = ?`,
       [depTime, disposition, destination || null, finalStatus, visitId]
     );
 
-    return res.json({ visit_id: visitId, status: finalStatus, disposition, destination: destination || null });
+    // Automatically close any open bed assignment for this visit and free the bed/room
+    const [openAssignments] = await conn.query(
+      `SELECT BA.assignment_id, BA.bed_id, BA.start_time, B.room_id
+       FROM BED_ASSIGNMENT AS BA
+       INNER JOIN BED AS B ON BA.bed_id = B.bed_id
+       WHERE BA.visit_id = ? AND BA.end_time IS NULL`,
+      [visitId]
+    );
+
+    for (const a of openAssignments) {
+      const startDt = new Date(a.start_time);
+      const releaseTime = depTime >= startDt ? depTime : startDt;
+      await conn.query('UPDATE BED_ASSIGNMENT SET end_time = ? WHERE assignment_id = ?', [
+        releaseTime,
+        a.assignment_id,
+      ]);
+      await conn.query(
+        "UPDATE BED SET service_status = 'Available' WHERE bed_id = ? AND service_status <> 'Maintenance'",
+        [a.bed_id]
+      );
+      await syncRoomStatus(conn, a.room_id);
+    }
+
+    await conn.commit();
+    return res.json({
+      visit_id: visitId,
+      status: finalStatus,
+      disposition,
+      destination: destination || null,
+      released_beds: openAssignments.length,
+    });
   } catch (err) {
+    await conn.rollback();
     return next(err);
+  } finally {
+    conn.release();
   }
 });
 
