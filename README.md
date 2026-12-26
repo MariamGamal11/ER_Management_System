@@ -6,8 +6,21 @@ A full-stack **Emergency Department Management System** built with **React**, **
 
 ## 1. Project Overview
 
+### Problem Statement
+Hospital emergency departments face critical coordination challenges under severe time pressure: patients often arrive unconscious or unidentified without documents, multiple staff roles (doctors, nurses, receptionists, and administrators) must record clinical and operational data simultaneously without overriding each other's responsibilities, beds must never be double-booked across overlapping intervals, and family members need a way to inquire without disrupting clinical care. Traditional paper logs or loosely structured apps lead to lost clinical history, conflicting bed assignments, and weak accountability.
+
 ### Purpose & Scope
-Emergency departments operate under high urgency where multiple clinical and administrative roles must coordinate simultaneously. **UrgentCare EMS** models the complete lifecycle of an emergency visit — from ambulance/walk-in arrival and triage to vital signs monitoring, physician treatment, prescriptions, bed transfers, billing/refunds, and family support tickets.
+**UrgentCare EMS** solves these problems by modeling the complete lifecycle of an emergency visit in a normalized relational database — from ambulance/walk-in arrival (including unidentified trauma patients) and ESI triage to nurse-only vital signs monitoring, physician treatments and prescriptions, overlap-checked bed assignments/transfers, billing/refunds, family support tickets, and live SQL analytical reporting.
+
+### Core Use Cases
+1. **1-Step ER Intake & Unidentified Arrival:** Register a new, returning, or unidentified patient (`is_unidentified = TRUE`) and open an active `ER_VISIT` immediately with automatic `PAT-YYYY-XXX` numbering.
+2. **Post-Arrival Identification & Structured Departure:** Confirm an unidentified patient's identity (`PERSON`/`PATIENT` update in place) and record departure time, disposition (`Discharged`, `Admitted`, `Transferred`, `Left Without Being Seen`, `Deceased`), and destination.
+3. **Clinical Vitals & Triage Separation:** Record time-stamped vital signs (`VITALS_RECORD`, Nurse-only) separately from ESI 1–5 severity assessments (`TRIAGE_ASSESSMENT`).
+4. **Treatment Participation & Prescriptions:** Record treating physicians (`TREATMENT_RELATIONSHIP`) even without medication, and issue at most one `PRESCRIPTION` per doctor per visit with one or more medications and dosage instructions (`PRESCRIPTION_MEDICATION`).
+5. **Overlap-Checked Bed Allocation & Transfers:** Assign, transfer, and release ER beds (`BED_ASSIGNMENT`, Receptionist-only) while preventing overlapping time intervals for the same bed or visit.
+6. **Billing, Payments & Refunds:** Record payments across multiple methods, transition `Pending` payments to `Paid`/`Cancelled`, and process partial or full simulated refunds without exceeding the paid amount.
+7. **Public Family Support Desk:** Allow guests and families to open and track support tickets without logging in (`CONTACT_REQUEST` / `CONTACT_MESSAGE`), while receptionists claim tickets and post attributed replies.
+8. **Staff Management & Analytical Reporting:** Add/edit/delete staff across disjoint subtypes (respecting `ON DELETE RESTRICT`), assign same-department managers, and inspect live SQL reports (`JOIN`, `GROUP BY`, `HAVING`, `NOT EXISTS`).
 
 ### Key Clinical & Operational Features
 - **Public Visitor & Family Portal:**
@@ -66,7 +79,7 @@ Emergency departments operate under high urgency where multiple clinical and adm
         ├── components/      # Navbar, Footer, PortalLayout, ProtectedRoute, Reveal
         └── pages/
             ├── public/      # Home, Doctors, Contact, Login
-            └── portal/      # Dashboard, Visits, Clinical, Treatments, Beds, Payments, Tickets, Admin
+            └── portal/      # Dashboard, Visits, Clinical, Treatments, Beds, Payments, Tickets, Reports, Admin
 ```
 
 ### Database & Integrity Highlights
@@ -114,3 +127,45 @@ All seeded demo accounts accept password **`demo123`** (or use the 1-click **Qui
 | **Doctor** | `dr.ahmed` | `demo123` | Record treatments, issue & edit own prescriptions, record/edit triage |
 | **Nurse** | `nurse.mona` | `demo123` | Record & edit vital signs (`VITALS_RECORD`), record/edit triage |
 | **Receptionist** | `rec.omar` | `demo123` | Assign/release beds (overlap-checked), payments & refunds, claim & reply to tickets |
+
+---
+
+## 5. User Guide
+
+### Public Visitor & Family Portal
+- **Home (`/`):** View live ER bed readiness and clinic overview.
+- **Doctors Directory (`/doctors`):** Search physicians by name or specialty and filter by department.
+- **Family Support Desk (`/contact`):** Open a support ticket without creating an account, or track an existing conversation (e.g., Ticket `#1` with `heba@example.com`) and post follow-up messages.
+
+### Staff Portal (`/portal` — Role-Based Workflows)
+Sign in via `/login` using any demo account above (or the 1-click Quick Demo buttons):
+1. **Patients & ER Visits (`/portal/visits` — All Staff):** Use the 1-step intake tabs to admit a *New Patient*, a *Fast Unidentified Arrival*, or a *Returning Patient*. Click **Identify** on unidentified visits once identity is confirmed, and **Depart** to record disposition and destination.
+2. **Vitals & Triage (`/portal/clinical` — Admin, Doctor, Nurse):** Nurses exclusively record and edit vital signs (`VITALS_RECORD`); Doctors, Nurses, and Admins record and update ESI 1–5 triage assessments (`TRIAGE_ASSESSMENT`).
+3. **Treatments & Rx (`/portal/treatments` — Admin, Doctor):** Doctors record treatment participation on an ER visit and issue/edit their own prescription (at most one per doctor per visit) with one or more medications.
+4. **Beds & Rooms (`/portal/beds` — Admin, Receptionist):** Receptionists assign active ER visits to available beds and release beds before transferring a patient to another room.
+5. **Payments & Refunds (`/portal/payments` — Admin, Receptionist):** Record visit payments, mark pending bills as `Paid` or `Cancelled`, and process partial/full refunds with a required reason.
+6. **Support Tickets (`/portal/tickets` — Admin, Receptionist):** Receptionists claim open family tickets, update ticket status, and post replies preserving the original sender.
+7. **SQL Reports (`/portal/reports` — All Staff):** View 6 live analytical SQL reports directly from MySQL.
+8. **Admin Management (`/portal/admin` — Admin only):** Add new staff (`PERSON` + `EMPLOYEE` + subtype + `USER_ACCOUNT` in one transaction), edit job title/salary, delete staff (blocked by `ON DELETE RESTRICT` when clinical history exists), and assign department managers from within the same department.
+
+---
+
+## 6. Validation & Conflict Testing
+
+Database integrity and business-rule conflicts are verified at both the **SQL layer** and the **API layer**:
+- **SQL Constraint Tests (`sql/validation_tests.sql`):** 9 runnable negative test cases covering `CHECK` constraints (invalid triage level `9`, negative payment amount, `departure_time < arrival_time`), subtype `FOREIGN KEY` enforcement (non-nurse recording vitals, non-receptionist assigning a bed), composite `UNIQUE` & `FOREIGN KEY` on `PRESCRIPTION`, invalid `ENUM` values, and `ON DELETE RESTRICT`.
+- **API & Business-Rule Conflict Tests:**
+  - `409 Conflict` when assigning an already-occupied bed, overlapping an existing bed/visit interval, or assigning a bed in `Maintenance`.
+  - `409 Conflict` when a doctor attempts to issue a second prescription on the same ER visit, or when deleting a staff member with clinical/audit records.
+  - `400 Bad Request` when assigning a department manager who belongs to a different department, submitting a refund exceeding the payment amount, or omitting `destination` for `Admitted`/`Transferred` departures.
+  - `403 Forbidden` when an unauthorized role attempts a restricted action (e.g., Doctor recording vitals or Nurse assigning beds).
+
+---
+
+## 7. Individual Contribution Statement
+
+| Team Member | Key Contributions |
+| :--- | :--- |
+| **Abdelrhman Ameen** (`Abdelrhman-Ameen`) | Led major design and refinement of the **Database Schema (EERD v2)** and **ER-to-Relational Mapping** (normalization, specialization hierarchies, constraints, and bed/visit consistency fixes); contributed to **UI/UX design and portal improvements** (including surfacing live SQL reports and refining intake/bed workflows). |
+| **[Team Member 2]** | *(Add individual contributions here before final submission)* |
+| **[Team Member 3]** | *(Add individual contributions here before final submission)* |
