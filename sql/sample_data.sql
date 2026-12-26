@@ -87,15 +87,15 @@ INSERT INTO PATIENT (person_id, patient_no, phone, address, medical_history, is_
 
 -- 8. ROOM & BED
 INSERT INTO ROOM (room_id, room_no, location, type, status, dept_id) VALUES
-(1, 'ER-101', 'Ground Floor - Zone 1', 'Trauma Bay',   'Occupied',  1),
-(2, 'ER-102', 'Ground Floor - Zone 2', 'Observation',  'Available', 1),
+(1, 'ER-101', 'Ground Floor - Zone 1', 'Trauma Bay',   'Available', 1),
+(2, 'ER-102', 'Ground Floor - Zone 2', 'Observation',  'Occupied',  1),
 (3, 'C-201',  '2nd Floor - East',      'Cardiac ICU',  'Available', 2),
 (4, 'S-105',  '1st Floor - North',     'Recovery',     'Available', 3);
 
 INSERT INTO BED (bed_id, bed_no, service_status, room_id) VALUES
 (1, 'B1', 'Occupied',    1),
 (2, 'B2', 'Available',   1),
-(3, 'B1', 'Available',   2),
+(3, 'B1', 'Occupied',    2),
 (4, 'B2', 'Maintenance', 2),
 (5, 'B1', 'Available',   3),
 (6, 'B1', 'Available',   4);
