@@ -19,6 +19,7 @@ import TreatmentsPage from './pages/portal/TreatmentsPage';
 import BedsPage from './pages/portal/BedsPage';
 import PaymentsPage from './pages/portal/PaymentsPage';
 import TicketsPage from './pages/portal/TicketsPage';
+import ReportsPage from './pages/portal/ReportsPage';
 import AdminPage from './pages/portal/AdminPage';
 
 function ScrollToTopOnRoute() {
@@ -108,6 +109,7 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+            <Route path="reports" element={<ReportsPage />} />
             <Route
               path="admin"
               element={

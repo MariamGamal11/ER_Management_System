@@ -8,6 +8,7 @@ import {
   BedDouble,
   CreditCard,
   MessageSquare,
+  BarChart3,
   Shield,
   LogOut,
   Globe,
@@ -60,6 +61,12 @@ const ALL_NAV_ITEMS = [
     label: 'Support Tickets',
     icon: MessageSquare,
     roles: ['Admin', 'Receptionist'],
+  },
+  {
+    to: '/portal/reports',
+    label: 'SQL Reports',
+    icon: BarChart3,
+    roles: ['Admin', 'Doctor', 'Nurse', 'Receptionist'],
   },
   {
     to: '/portal/admin',
